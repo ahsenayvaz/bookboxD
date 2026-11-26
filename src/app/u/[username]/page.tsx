@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
+import { StreakCard } from "@/components/ReadingHabits";
 import { Shelf } from "@/components/Shelf";
 import type { ReadingStatus } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/dal";
@@ -46,7 +47,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
     [stats.readThisYear, "dieses Jahr"],
     [stats.wantToRead, "auf der Wunschliste"],
     [stats.reviews, "Rezensionen"],
-    [stats.streak, "Tage Streak"],
+    [stats.streak.current, "Tage Streak"],
   ] as const;
 
   const shelves = [
