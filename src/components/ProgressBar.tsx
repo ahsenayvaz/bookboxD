@@ -1,4 +1,4 @@
-// Fortschrittsbalken für den Lesefortschritt eines Buches
+// ID-20: Fortschrittsbalken – für Lesefortschritt eines Buches und für die Reading Challenge
 type Props = {
   value: number;
   max: number;
