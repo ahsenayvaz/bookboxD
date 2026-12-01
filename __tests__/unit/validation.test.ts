@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bioSchema, passwordSchema, usernameSchema } from "@/lib/validation";
+import { bioSchema, passwordSchema, REVIEW_MAX_LENGTH, usernameSchema } from "@/lib/validation";
 
-describe("Validierungsschemas (UC-01, UC-02)", () => {
+describe("Validierungsschemas (UC-01, UC-02, UC-06)", () => {
   describe("usernameSchema", () => {
     it("akzeptiert gültige Benutzernamen und normalisiert Leerzeichen sowie Großbuchstaben", () => {
       expect(usernameSchema.parse("  Leser_42  ")).toBe("leser_42");
@@ -49,5 +49,9 @@ describe("Validierungsschemas (UC-01, UC-02)", () => {
     it("weist Kurzbeschreibungen über 300 Zeichen ab", () => {
       expect(bioSchema.safeParse("x".repeat(301)).success).toBe(false);
     });
+  });
+
+  it("definiert REVIEW_MAX_LENGTH als 5000 Zeichen (UC-06)", () => {
+    expect(REVIEW_MAX_LENGTH).toBe(5000);
   });
 });

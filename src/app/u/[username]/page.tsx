@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { StreakCard } from "@/components/ReadingHabits";
+import { ChallengeCard, StreakCard } from "@/components/ReadingHabits";
 import { Shelf } from "@/components/Shelf";
 import type { ReadingStatus } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
-import { getProfileStats } from "@/lib/stats";
+import { getChallenge, getProfileStats } from "@/lib/stats";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   return { title: `Profil von ${(await params).username}` };
@@ -33,9 +33,10 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   });
   if (!profile) notFound();
 
-  const [viewer, stats, reading, read, wantToRead] = await Promise.all([
+  const [viewer, stats, challenge, reading, read, wantToRead] = await Promise.all([
     getCurrentUser(),
     getProfileStats(profile.id),
+    getChallenge(profile.id),
     getShelf(profile.id, "READING"),
     getShelf(profile.id, "READ"),
     getShelf(profile.id, "WANT_TO_READ"),
@@ -119,6 +120,16 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
             ))}
           </dl>
         </div>
+      </section>
+
+      {/* ID-21 / ID-22: Lesegewohnheiten */}
+      <section
+        aria-label="Lesegewohnheiten"
+        className="mt-6 grid gap-6 motion-safe:animate-fade-up md:grid-cols-2"
+        style={{ animationDelay: "80ms" }}
+      >
+        <ChallengeCard challenge={challenge} isOwn={isOwn} />
+        <StreakCard streak={stats.streak} isOwn={isOwn} />
       </section>
 
       {shelves.map(({ title, status, entries, count, showProgress, empty }, i) => (
