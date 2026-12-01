@@ -48,6 +48,23 @@ npm run dev                 # http://localhost:3000
 **Zusätzlich:** Auf der Detailseite kann ein Buch bereits den Listen _Gelesen / Lese ich / Will lesen_ zugeordnet
 werden (Vorgriff auf ID-17), damit Profil-Statistik und Regale mit echten Daten funktionieren.
 
+## Sprint 3 – Umsetzung
+
+| Backlog | Inhalt                                  | Umsetzung                                                                                                   |
+| ------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| ID-29   | Bibliothek bearbeiten                   | `/library`: alle Bücher, Filter nach Liste, Sortierung, Liste wechseln, entfernen (`LibraryControls`)        |
+| ID-17   | Leselisten Gelesen / Lese ich / Will lesen | Zuordnen & Verschieben auf Detailseite und in `/library`; „Gelesen“ setzt `finishedAt` und 100 % Fortschritt |
+| ID-13   | Lesefortschritt aktualisieren           | Detailseite (Status „Lese ich“): aktuelle Seite eintragen, Prüfung 0 … Seitenzahl; letzte Seite → „Gelesen“  |
+| ID-14   | Sternebewertung                         | 1–5 Sterne nur für gelesene Bücher, erneuter Klick entfernt die Bewertung (`StarRating`)                     |
+| ID-15   | Rezension schreiben, bearbeiten, löschen | „Deine Rezension“ auf der Detailseite; veröffentlichen oder als privaten Entwurf speichern (`actions/review.ts`) |
+| ID-21   | Lese-Streak                             | Neue Seiten erzeugen einen `ReadingLog` pro Buch und Tag (Europe/Istanbul); aktueller + längster Streak, letzte 7 Tage |
+| ID-22   | Reading Challenge                       | Jahresziel (1–500 Bücher) auf Profil und in `/library` setzen, ändern, entfernen (`ReadingChallenge`)        |
+| ID-20   | Fortschrittsbalken für Challenges       | `ProgressBar` mit Markierung „nach Plan“; auch für Lesefortschritt im Regal und in der Bibliothek            |
+
+**Migration:** `20261116000000_sprint3_progress_challenge` (Tabelle `ReadingChallenge`, Spalte `LibraryEntry.finishedAt`,
+ein `ReadingLog` pro Nutzer/Buch/Tag). Vorher als gelesen markierte Bücher übernehmen `updatedAt` als `finishedAt`.
+Anwenden mit `npm run db:deploy`.
+
 ### Hinweise
 
 - **Buchdaten kommen von Open Library** statt Google Books: Die Google Books API beantwortet Anfragen ohne API-Key
@@ -61,7 +78,7 @@ werden (Vorgriff auf ID-17), damit Profil-Statistik und Regale mit echten Daten 
 
 ```
 prisma/                 Schema + Migrationen
-src/actions/            Server Actions (auth, profile, library)
+src/actions/            Server Actions (auth, profile, library, review, challenge)
 src/app/                Routen (App Router)
 src/components/         UI-Komponenten
 src/lib/                DB-Client, Session, Data Access Layer, Open Library, Statistik

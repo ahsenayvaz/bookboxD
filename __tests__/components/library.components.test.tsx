@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const setReadingStatusMock = vi.fn();
 const setRatingMock = vi.fn();
 const updateProgressMock = vi.fn();
+const saveReviewMock = vi.fn();
+const deleteReviewMock = vi.fn();
+const setChallengeGoalMock = vi.fn();
+const removeChallengeMock = vi.fn();
 
 vi.mock("@/actions/library", () => ({
   setReadingStatus: (...args: unknown[]) => setReadingStatusMock(...args),
@@ -13,8 +17,20 @@ vi.mock("@/actions/library", () => ({
   updateProgress: (...args: unknown[]) => updateProgressMock(...args),
 }));
 
+vi.mock("@/actions/review", () => ({
+  saveReview: (...args: unknown[]) => saveReviewMock(...args),
+  deleteReview: (...args: unknown[]) => deleteReviewMock(...args),
+}));
+
+vi.mock("@/actions/challenge", () => ({
+  setChallengeGoal: (...args: unknown[]) => setChallengeGoalMock(...args),
+  removeChallenge: (...args: unknown[]) => removeChallengeMock(...args),
+}));
+
+import { ChallengeForm } from "@/components/ChallengeForm";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ProgressForm } from "@/components/ProgressForm";
+import { ReviewForm } from "@/components/ReviewForm";
 import { StarRating } from "@/components/StarRating";
 import { StatusButtons } from "@/components/StatusButtons";
 
@@ -24,6 +40,10 @@ beforeEach(() => {
   setReadingStatusMock.mockReset().mockResolvedValue(undefined);
   setRatingMock.mockReset().mockResolvedValue({});
   updateProgressMock.mockReset().mockResolvedValue({ success: "Gespeichert" });
+  saveReviewMock.mockReset().mockResolvedValue({ success: "Rezension veröffentlicht." });
+  deleteReviewMock.mockReset().mockResolvedValue(undefined);
+  setChallengeGoalMock.mockReset().mockResolvedValue({ success: "Leseziel gespeichert." });
+  removeChallengeMock.mockReset().mockResolvedValue(undefined);
 });
 
 describe("Bibliothek-, Fortschritts- und Bewertungs-Komponenten (UC-04, UC-05, UC-06)", () => {
@@ -71,5 +91,41 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Komponenten (UC-04, UC-05, U
     expect(screen.getByText("Seite 75 von 300")).toBeInTheDocument();
     expect(screen.getByText("25 %")).toBeInTheDocument();
     expect(screen.getByLabelText("Aktuelle Seite")).toHaveValue(75);
+  });
+
+  it("zeigt bestehende Rezension in der Leseansicht und schaltet in den Bearbeitungsmodus um (UC-06)", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    render(
+      <ReviewForm
+        olid="OL100W"
+        review={{ body: "Spannende Geschichte.", published: true, updatedAt: new Date("2026-11-20T00:00:00Z") }}
+      />,
+    );
+
+    expect(screen.getByText("Veröffentlicht")).toBeInTheDocument();
+    expect(screen.getByText("Spannende Geschichte.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+    expect(screen.getByLabelText("Rezension bearbeiten")).toHaveValue("Spannende Geschichte.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Löschen" }));
+    await waitFor(() => expect(deleteReviewMock).toHaveBeenCalledWith("OL100W"));
+
+    confirmSpy.mockRestore();
+  });
+
+  it("steuert das Formular zum Festlegen und Ändern der Reading Challenge (UC-05)", () => {
+    const { rerender } = render(<ChallengeForm year={2026} goal={null} />);
+    expect(screen.getByLabelText("Wie viele Bücher willst du 2026 lesen?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ziel setzen" })).toBeInTheDocument();
+
+    rerender(<ChallengeForm year={2026} goal={12} />);
+    cleanup();
+    render(<ChallengeForm year={2026} goal={12} />);
+    expect(screen.getByRole("button", { name: "Ziel ändern" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ziel ändern" }));
+    expect(screen.getByLabelText("Wie viele Bücher willst du 2026 lesen?")).toHaveValue(12);
   });
 });
