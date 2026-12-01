@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { BookCover } from "@/components/BookCover";
 import { ProgressForm } from "@/components/ProgressForm";
+import { ReviewForm } from "@/components/ReviewForm";
 import { StarRating } from "@/components/StarRating";
 import { Stars } from "@/components/Stars";
 import { StatusButtons } from "@/components/StatusButtons";
@@ -120,6 +121,10 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
             </ul>
           )}
 
+          <Suspense fallback={null}>
+            <OwnReview olid={book.olid} />
+          </Suspense>
+
           <h2 className="ornament-heading mt-14">Rezensionen</h2>
           <Suspense fallback={<p className="text-dusk">Rezensionen werden geladen …</p>}>
             <Reviews olid={book.olid} />
@@ -196,7 +201,33 @@ async function LibraryPanel({ olid }: { olid: string }) {
   );
 }
 
+// ID-15: eigene Rezension (auch unveröffentlichte Entwürfe) schreiben und verwalten
+async function OwnReview({ olid }: { olid: string }) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+
+  const entry = await prisma.libraryEntry.findFirst({
+    where: { userId: user.id, book: { olid } },
+    select: { status: true, book: { select: { reviews: { where: { userId: user.id }, take: 1 } } } },
+  });
+  const review = entry?.book.reviews[0] ?? null;
+
+  return (
+    <section className="mt-14">
+      <h2 className="ornament-heading">Deine Rezension</h2>
+      {review || entry?.status === "READ" ? (
+        <ReviewForm olid={olid} review={review && { body: review.body, published: review.published, updatedAt: review.updatedAt }} />
+      ) : (
+        <p className="font-hand text-xl text-tan">
+          Markiere das Buch als „Gelesen“, um es zu bewerten und zu rezensieren.
+        </p>
+      )}
+    </section>
+  );
+}
+
 async function CommunityRating({ olid }: { olid: string }) {
+  // Live-Daten aus der Datenbank → erst zur Anfragezeit rendern, nicht prerendern
   await connection();
   const [ratings, readers] = await Promise.all([
     prisma.libraryEntry.aggregate({

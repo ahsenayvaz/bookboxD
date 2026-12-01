@@ -22,3 +22,5 @@ export const passwordSchema = z
   .max(72, "Das Passwort darf höchstens 72 Zeichen lang sein.");
 
 export const bioSchema = z.string().trim().max(300, "Höchstens 300 Zeichen.");
+
+export const REVIEW_MAX_LENGTH = 5000;

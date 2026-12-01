@@ -94,15 +94,19 @@ function cleanDescription(raw: WorkJson["description"]) {
   );
 }
 
-export async function getBook(olid: string): Promise<BookDetails | null> {
+// Höchstens so vielen Open-Library-Weiterleitungen folgen (Schutz vor zyklischen Verweisen, Befund D-01)
+const MAX_REDIRECTS = 2;
+
+export async function getBook(olid: string, redirects = 0): Promise<BookDetails | null> {
   "use cache";
   cacheLife("days");
 
   if (!OLID_PATTERN.test(olid)) return null;
 
+  const searchParams = new URLSearchParams({ q: `key:/works/${olid}`, fields: SEARCH_FIELDS, limit: "1" });
   const [workRes, searchRes] = await Promise.all([
     olFetch(`/works/${olid}.json`),
-    olFetch(`/search.json?q=key:/works/${olid}&fields=${SEARCH_FIELDS}&limit=1`),
+    olFetch(`/search.json?${searchParams}`),
   ]);
   if (workRes.status === 404) return null;
   if (!workRes.ok) throw new Error(`Open Library work failed: ${workRes.status}`);
@@ -110,7 +114,8 @@ export async function getBook(olid: string): Promise<BookDetails | null> {
   const work: WorkJson = await workRes.json();
   // Zusammengeführte Werke verweisen auf eine neue ID
   if (work.type?.key === "/type/redirect" && work.location) {
-    return getBook(work.location.replace("/works/", ""));
+    if (redirects >= MAX_REDIRECTS) return null;
+    return getBook(work.location.replace("/works/", ""), redirects + 1);
   }
 
   const doc: SearchDoc | undefined = searchRes.ok ? (await searchRes.json()).docs?.[0] : undefined;
