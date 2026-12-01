@@ -119,6 +119,19 @@ export async function updateProgress(olid: string, _prev: FormState, formData: F
           }),
         ]
       : []),
+    // Befund D-02: Rückwärtskorrektur (z. B. Tippfehler 100 → 80) zieht die Seiten vom heutigen Leseeintrag ab.
+    // Ältere Tage bleiben unverändert; fällt der heutige Eintrag auf 0, wird er entfernt.
+    ...(newPages < 0
+      ? [
+          prisma.readingLog.updateMany({
+            where: { userId: user.id, bookId: entry.bookId, date },
+            data: { pagesRead: { increment: newPages } },
+          }),
+          prisma.readingLog.deleteMany({
+            where: { userId: user.id, bookId: entry.bookId, date, pagesRead: { lte: 0 } },
+          }),
+        ]
+      : []),
   ]);
 
   refresh();

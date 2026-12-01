@@ -29,6 +29,8 @@ const { getCurrentUserMock, requireUserMock, getBookMock, refreshMock, redirectM
       },
       readingLog: {
         upsert: vi.fn(),
+        updateMany: vi.fn(),
+        deleteMany: vi.fn(),
       },
       $transaction: vi.fn(async (ops: unknown[]) => ops),
     },
@@ -80,6 +82,8 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
     prismaMock.libraryEntry.update.mockReset();
     prismaMock.libraryEntry.updateMany.mockReset();
     prismaMock.readingLog.upsert.mockReset();
+    prismaMock.readingLog.updateMany.mockReset();
+    prismaMock.readingLog.deleteMany.mockReset();
     prismaMock.$transaction.mockClear();
   });
 
@@ -233,8 +237,17 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
       const state = await updateProgress("OL100W", undefined, fd);
 
       expect(state?.success).toBe("Fortschritt gespeichert.");
-      // Erwartung: Fehleingabe von 20 zu viel gelesenen Seiten wird im Tageslog korrigiert
-      expect(prismaMock.readingLog.upsert).toHaveBeenCalled();
+      // Erwartung: Fehleingabe von 20 zu viel gelesenen Seiten wird im Tageslog korrigiert (D-02)
+      expect(prismaMock.readingLog.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({ userId: "user_1", bookId: "book_1" }),
+        data: { pagesRead: { increment: -20 } },
+      });
+      // Ein auf 0 gefallener Tageseintrag wird entfernt, damit er nicht für den Streak zählt
+      expect(prismaMock.readingLog.deleteMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({ userId: "user_1", bookId: "book_1", pagesRead: { lte: 0 } }),
+      });
+      // Es wird kein neuer Leseeintrag angelegt
+      expect(prismaMock.readingLog.upsert).not.toHaveBeenCalled();
     });
   });
 
