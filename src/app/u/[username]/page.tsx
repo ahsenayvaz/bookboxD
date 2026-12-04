@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
+import { FollowButton } from "@/components/FollowButton";
 import { ChallengeCard, StreakCard } from "@/components/ReadingHabits";
 import { Shelf } from "@/components/Shelf";
+import { SimilarReaders } from "@/components/SimilarReaders";
 import type { ReadingStatus } from "@/generated/prisma/enums";
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
+import { getFollowCounts, getSimilarReaders, isFollowing } from "@/lib/social";
 import { getChallenge, getProfileStats } from "@/lib/stats";
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
@@ -25,6 +28,10 @@ function getShelf(userId: string, status: ReadingStatus) {
   });
 }
 
+function Count({ value }: { value: number }) {
+  return <span className="font-semibold text-ink tabular-nums">{value.toLocaleString("de-DE")}</span>;
+}
+
 export default async function ProfilePage({ params }: PageProps<"/u/[username]">) {
   const { username } = await params;
   const profile = await prisma.user.findUnique({
@@ -33,14 +40,19 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   });
   if (!profile) notFound();
 
-  const [viewer, stats, challenge, reading, read, wantToRead] = await Promise.all([
-    getCurrentUser(),
-    getProfileStats(profile.id),
-    getChallenge(profile.id),
-    getShelf(profile.id, "READING"),
-    getShelf(profile.id, "READ"),
-    getShelf(profile.id, "WANT_TO_READ"),
-  ]);
+  const [viewer, stats, challenge, reading, read, wantToRead, follows, viewerFollows, similarReaders] =
+    await Promise.all([
+      getCurrentUser(),
+      getProfileStats(profile.id),
+      getChallenge(profile.id),
+      getShelf(profile.id, "READING"),
+      getShelf(profile.id, "READ"),
+      getShelf(profile.id, "WANT_TO_READ"),
+      // ID-16 / ID-30: Verbindungen – getCurrentUser ist pro Request gecacht
+      getFollowCounts(profile.id),
+      getCurrentUser().then((v) => (v && v.id !== profile.id ? isFollowing(v.id, profile.id) : false)),
+      getCurrentUser().then((v) => (v?.id === profile.id ? getSimilarReaders(profile.id, 3) : [])),
+    ]);
   const isOwn = viewer?.id === profile.id;
 
   const statItems = [
@@ -107,7 +119,31 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
                     Profil bearbeiten
                   </Link>
                 )}
+                {/* ID-16: Folgen nur für angemeldete Besucher fremder Profile */}
+                {!isOwn &&
+                  (viewer ? (
+                    <FollowButton username={profile.username} following={viewerFollows} />
+                  ) : (
+                    <Link href="/login" className="btn-ghost-ink px-3.5 py-1.5 text-xs">
+                      Anmelden, um zu folgen
+                    </Link>
+                  ))}
               </div>
+              {/* ID-16: Verbindungen */}
+              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
+                <span>
+                  <Count value={follows.followers} /> Follower
+                </span>
+                {isOwn ? (
+                  <Link href="/leser" className="hover:text-terracotta-deep">
+                    Du folgst <Count value={follows.following} /> {follows.following === 1 ? "Leser" : "Lesern"}
+                  </Link>
+                ) : (
+                  <span>
+                    Folgt <Count value={follows.following} /> {follows.following === 1 ? "Leser" : "Lesern"}
+                  </span>
+                )}
+              </p>
             </div>
           </div>
 
@@ -131,6 +167,25 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
         <ChallengeCard challenge={challenge} isOwn={isOwn} />
         <StreakCard streak={stats.streak} isOwn={isOwn} />
       </section>
+
+      {/* ID-30: Kompakte Vorschläge ähnlicher Leser auf dem eigenen Profil */}
+      {isOwn && (
+        <section
+          aria-labelledby="similar-readers"
+          className="mt-14 motion-safe:animate-fade-up"
+          style={{ animationDelay: "120ms" }}
+        >
+          <div className="flex items-baseline gap-4">
+            <h2 id="similar-readers" className="ornament-heading flex-1">
+              Ähnliche Leser
+            </h2>
+            <Link href="/leser" className="mb-5 shrink-0 text-sm text-ember hover:text-honey">
+              Zur Lesegemeinschaft →
+            </Link>
+          </div>
+          <SimilarReaders readers={similarReaders} layout="grid" />
+        </section>
+      )}
 
       {shelves.map(({ title, status, entries, count, showProgress, empty }, i) => (
         <section
