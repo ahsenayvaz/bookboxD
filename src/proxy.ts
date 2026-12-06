@@ -10,12 +10,16 @@ export async function proxy(req: NextRequest) {
   const session = await decrypt(req.cookies.get(SESSION_COOKIE)?.value);
   const { pathname } = req.nextUrl;
 
-  if (!session && (pathname.startsWith("/settings") || pathname.startsWith("/library"))) {
+  // /leser (ID-16): persönliche Lesegemeinschaft, nur für angemeldete Nutzer
+  if (
+    !session &&
+    (pathname.startsWith("/settings") || pathname.startsWith("/library") || pathname.startsWith("/leser"))
+  ) {
     return NextResponse.redirect(new URL("/login", req.nextUrl));
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/settings/:path*", "/library/:path*"],
+  matcher: ["/settings/:path*", "/library/:path*", "/leser/:path*"],
 };

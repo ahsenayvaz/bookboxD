@@ -16,8 +16,8 @@ describe("Proxy-Routenschutz (UC-01, UC-02, NFA-01)", () => {
     process.env.SESSION_SECRET = originalSecret;
   });
 
-  it("konfiguriert den Matcher für /settings und /library", () => {
-    expect(config.matcher).toEqual(["/settings/:path*", "/library/:path*"]);
+  it("konfiguriert den Matcher für /settings, /library und /leser", () => {
+    expect(config.matcher).toEqual(["/settings/:path*", "/library/:path*", "/leser/:path*"]);
   });
 
   it("leitet nicht angemeldete Besucher von /settings und /library zu /login weiter", async () => {
@@ -28,6 +28,12 @@ describe("Proxy-Routenschutz (UC-01, UC-02, NFA-01)", () => {
     const resLibrary = await proxy(new NextRequest("http://localhost:3000/library"));
     expect(resLibrary.status).toBe(307);
     expect(resLibrary.headers.get("location")).toBe("http://localhost:3000/login");
+  });
+
+  it("leitet nicht angemeldete Besucher von /leser zu /login weiter (ID-16)", async () => {
+    const res = await proxy(new NextRequest("http://localhost:3000/leser"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login");
   });
 
   it("leitet bei manipuliertem Session-Cookie ebenfalls zu /login weiter", async () => {
