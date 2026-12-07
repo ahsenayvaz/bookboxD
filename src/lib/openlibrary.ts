@@ -146,3 +146,56 @@ export async function getTrendingBooks(): Promise<BookSummary[]> {
     return [];
   }
 }
+
+// ───────────── Entdecken (ID-24, ID-28): Bücher zu einem Thema ─────────────
+
+type SubjectWork = {
+  key: string;
+  title: string;
+  authors?: { name: string }[];
+  cover_id?: number | null;
+  first_publish_year?: number | null;
+};
+
+/** Open-Library-Themen werden als Kleinbuchstaben mit Unterstrichen adressiert („Science fiction“ → „science_fiction“) */
+export function subjectSlug(subject: string) {
+  return subject
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}]+/gu, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+export async function getSubjectBooks(subject: string, limit = 24): Promise<BookSummary[]> {
+  "use cache";
+
+  const slug = subjectSlug(subject);
+  if (!slug) {
+    cacheLife("days");
+    return [];
+  }
+
+  try {
+    // Der Themen-Endpunkt ist ähnlich langsam wie „Trending“, daher mehr Zeit
+    const params = new URLSearchParams({ limit: String(Math.min(Math.max(limit, 1), 50)) });
+    const res = await olFetch(`/subjects/${encodeURIComponent(slug)}.json?${params}`, 10_000);
+    if (!res.ok) throw new Error(`Open Library subject failed: ${res.status}`);
+    const data: { works?: SubjectWork[] } = await res.json();
+    cacheLife("hours");
+    return (data.works ?? [])
+      .filter((w) => w.cover_id && OLID_PATTERN.test(w.key.replace("/works/", "")))
+      .map((w) =>
+        toSummary({
+          key: w.key,
+          title: w.title,
+          author_name: w.authors?.map((a) => a.name),
+          cover_i: w.cover_id ?? undefined,
+          first_publish_year: w.first_publish_year ?? undefined,
+        }),
+      );
+  } catch {
+    // Fehlschlag nur kurz cachen (wie bei getTrendingBooks)
+    cacheLife("seconds");
+    return [];
+  }
+}
