@@ -7,6 +7,7 @@ import "@fontsource-variable/fraunces/full.css";
 import "@fontsource-variable/fraunces/full-italic.css";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="de" className="h-full antialiased">
+    // data-theme kommt serverseitig immer als Standard ("dark"), damit die statische Hülle für alle gleich
+    // bleibt (kein cookies() unter Cache Components). Das Inline-Skript übernimmt vor dem ersten Paint die
+    // gespeicherte Wahl aus dem Cookie; suppressHydrationWarning erlaubt diese Abweichung an <html>.
+    <html lang="de" data-theme={DEFAULT_THEME} className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans text-[15px]">
         <Header />
         <main className="flex-1">{children}</main>

@@ -18,7 +18,8 @@
   --color-cream: #f7ecdb;
   --color-sand: #dcc6a7;
   --color-tan: #b39577;
-  --color-dusk: #8a725e;
+  /* leicht aufgehellt, damit Kleintext (Footer, Platzhalter) WCAG AA erreicht */
+  --color-dusk: #9a8270;
 
   /* Akzente */
   --color-terracotta: #c05a33;
@@ -29,6 +30,10 @@
   --color-moss: #8d9b5c;
   --color-error: #f09a7c;
 
+  /* feste Farben, die in beiden Farbschemata gleich bleiben */
+  --color-on-accent: #fff8ee; /* Schrift auf Terracotta-/Rot-Flächen (Buttons, Banner) */
+  --color-gold: #e6b45a; /* Goldprägung auf Ledereinbänden und Leinencovern */
+
   --font-serif: "Fraunces Variable", Georgia, serif;
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-hand: "Caveat Variable", "Segoe Print", cursive;
@@ -38,6 +43,53 @@
   --animate-pop: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-ribbon: ribbon 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both;
   --animate-glow: glow 4s ease-in-out infinite;
+}
+
+/* ───────────── Helles Farbschema: „Leseecke am Morgen“ (ID-26) ─────────────
+   data-theme auf <html>: "dark" (Standard), "light" oder "system" (folgt prefers-color-scheme).
+   Gesetzt wird es vor dem ersten Paint per Inline-Skript aus dem Cookie bbd_theme (siehe lib/theme.ts).
+   Die Variante `light:` steht auch in Komponenten zur Verfügung. */
+@custom-variant light {
+  &:where([data-theme="light"], [data-theme="light"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: light) {
+    &:where([data-theme="system"], [data-theme="system"] *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: dark;
+
+  @variant light {
+    color-scheme: light;
+
+    /* helle Hölzer → Morgenlicht auf Papier */
+    --color-cocoa: #f5ecdc;
+    --color-walnut: #ede1cb;
+    --color-bark: #e3d2b4;
+    --color-line: #c4a888;
+
+    /* Papierkarten heben sich als frisches Blatt ab; Tinte bleibt */
+    --color-parchment: #fffaf1;
+    --color-parchment-deep: #f2e4cb;
+
+    /* „Text auf dunklem Grund“ wird zu Tinte auf hellem Grund */
+    --color-cream: #2a1a10;
+    --color-sand: #47321f;
+    --color-tan: #634a37;
+    --color-dusk: #735a46;
+
+    /* Akzente für ausreichenden Kontrast auf hellem Grund abgedunkelt */
+    --color-terracotta: #b4522c;
+    --color-terracotta-light: #d06c42;
+    --color-ember: #a4520f;
+    --color-honey: #a8731a;
+    --color-moss: #6f7d3c;
+    --color-error: #a3341a;
+  }
 }
 
 /* Keyframes außerhalb von @theme, damit sie auch im CSS nutzbar sind (Leseecke) */
@@ -121,6 +173,14 @@ body::after {
   opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+/* auf hellem Papier wirkt das Korn sonst schmutzig (Variante am body, da Pseudo-Elemente nicht verschachtelt werden können) */
+body {
+  @variant light {
+    &::after {
+      opacity: 0.03;
+    }
+  }
+}
 
 ::selection {
   background: var(--color-ember);
@@ -140,7 +200,7 @@ body::after {
 
 @layer components {
   .btn-primary {
-    @apply btn bg-gradient-to-b from-terracotta-light to-terracotta text-cream shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-6px_rgb(192_90_51/0.7)] hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_26px_-6px_rgb(240_160_75/0.6)] active:translate-y-0;
+    @apply btn bg-gradient-to-b from-terracotta to-terracotta-deep text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-6px_rgb(192_90_51/0.7)] hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_10px_26px_-6px_rgb(240_160_75/0.6)] active:translate-y-0;
   }
   .btn-ghost {
     @apply btn border border-tan/40 text-sand hover:border-ember/70 hover:bg-ember/10 hover:text-cream;
@@ -149,7 +209,7 @@ body::after {
     @apply btn border border-ink/25 text-ink-soft hover:border-terracotta hover:text-terracotta-deep;
   }
   .btn-danger {
-    @apply btn bg-[#8f2f1c] text-cream hover:bg-[#7a2616];
+    @apply btn bg-[#8f2f1c] text-on-accent hover:bg-[#7a2616];
   }
 
   /* Papierfläche mit leichter Wölbung */
@@ -158,6 +218,15 @@ body::after {
     background-image:
       radial-gradient(ellipse at 30% 0%, rgb(255 255 255 / 0.45), transparent 60%),
       radial-gradient(ellipse at 100% 100%, rgb(160 110 60 / 0.12), transparent 60%);
+    /* Papier ist in beiden Farbschemata hell → native Steuerelemente (Spinner, Auswahllisten) hell darstellen */
+    color-scheme: light;
+
+    @variant light {
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.7) inset,
+        0 0 0 1px rgb(58 38 24 / 0.08),
+        0 18px 40px -22px rgb(58 38 24 / 0.45);
+    }
   }
 
   /* Eingabefeld wie auf einer Karteikarte geschrieben */
@@ -202,6 +271,11 @@ body::after {
     );
     box-shadow: inset 0 0 0 1px rgb(255 240 220 / 0.08);
   }
+  .book {
+    @variant light {
+      box-shadow: 0 10px 20px -10px rgb(58 38 24 / 0.55);
+    }
+  }
   a:hover > .book,
   a:focus-visible > .book {
     @apply -translate-y-2 -rotate-[1.5deg] shadow-[0_22px_30px_-12px_rgb(0_0_0/0.85),0_0_30px_-8px_rgb(240_160_75/0.35)];
@@ -214,6 +288,10 @@ body::after {
       linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 30%),
       repeating-linear-gradient(90deg, rgb(0 0 0 / 0.05) 0 2px, transparent 2px 9px),
       linear-gradient(180deg, #7a4f30, #5a3820 60%, #3f2715);
+
+    @variant light {
+      box-shadow: 0 12px 18px -10px rgb(58 38 24 / 0.45);
+    }
   }
   .shelf-plank::after {
     content: "";
@@ -294,6 +372,23 @@ body::after {
 }
 .nook .star {
   animation: twinkle 3s ease-in-out infinite;
+}
+/* Morgens: heller Himmel im Fenster, Sterne verblassen, der Mond steht noch blass am Himmel */
+.nook .sky {
+  @variant light {
+    fill: #bcd6e3;
+  }
+}
+.nook .moon {
+  @variant light {
+    fill: #fffaf1;
+    opacity: 0.85;
+  }
+}
+.nook .star {
+  @variant light {
+    display: none;
+  }
 }
 @keyframes rock {
   0%,
