@@ -5,6 +5,7 @@ import { logout } from "@/actions/auth";
 import { getCurrentUser } from "@/lib/dal";
 import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 // Unterstrich wächst beim Hover von links nach rechts
 const navLink =
@@ -23,6 +24,7 @@ export function Header() {
           <Link href="/search" aria-label="Bücher suchen" className="text-sand hover:text-cream sm:hidden">
             <SearchIcon className="h-[18px] w-[18px]" />
           </Link>
+          <ThemeToggle />
           {/* Liest das Session-Cookie → wird erst zur Laufzeit gestreamt */}
           <Suspense fallback={<span className="h-9 w-24" />}>
             <UserNav />
