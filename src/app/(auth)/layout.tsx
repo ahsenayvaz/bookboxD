@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/dal";
 
 const TRUST = [
   "Dein Passwort wird nur verschlüsselt (bcrypt) gespeichert – niemand kann es lesen.",
-  "Nur ein einziges, technisch nötiges Cookie. Kein Tracking, keine Werbung.",
+  "Nur technisch nötige Cookies (Anmeldung, Farbschema). Kein Tracking, keine Werbung.",
   "Deine Daten gehören dir: Du kannst dein Konto jederzeit vollständig löschen.",
 ];
 

@@ -44,8 +44,8 @@ export default function PrivacyPage() {
           Rezensionen.
         </li>
         <li>
-          <strong>Technische Daten:</strong> ein Session-Cookie sowie Verbindungsdaten (z. B. IP-Adresse), die beim
-          Aufruf der Seite technisch anfallen.
+          <strong>Technische Daten:</strong> ein Session-Cookie, ggf. ein Cookie für dein Farbschema sowie
+          Verbindungsdaten (z. B. IP-Adresse), die beim Aufruf der Seite technisch anfallen.
         </li>
       </ul>
 
@@ -58,9 +58,11 @@ export default function PrivacyPage() {
 
       <h2>4. Cookies</h2>
       <p>
-        Wir verwenden ausschließlich ein technisch notwendiges Cookie (<code>bbd_session</code>), das dich nach der
-        Anmeldung bis zu 30 Tage angemeldet hält. Es ist signiert, für Skripte nicht lesbar und wird beim Abmelden
-        gelöscht. Tracking- oder Werbe-Cookies setzen wir nicht ein.
+        Wir verwenden ausschließlich technisch notwendige Cookies: <code>bbd_session</code> hält dich nach der
+        Anmeldung bis zu 30 Tage angemeldet. Es ist signiert, für Skripte nicht lesbar und wird beim Abmelden
+        gelöscht. Nur wenn du selbst ein Farbschema auswählst, speichern wir diese Wahl („dark“, „light“ oder
+        „system“) für ein Jahr in <code>bbd_theme</code>; es enthält keine personenbezogenen Daten und wird nicht
+        an Dritte übermittelt. Tracking- oder Werbe-Cookies setzen wir nicht ein.
       </p>
 
       <h2>5. Öffentlich sichtbare Daten</h2>
