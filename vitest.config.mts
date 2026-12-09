@@ -39,6 +39,8 @@ export default defineConfig({
         "src/components/StatusButtons.tsx",
         "src/components/SubmitButton.tsx",
         "src/components/SwipeDeck.tsx",
+        "src/components/ThemeSelect.tsx",
+        "src/components/ThemeToggle.tsx",
       ],
       exclude: ["src/lib/db.ts", "src/generated/**"],
     },
