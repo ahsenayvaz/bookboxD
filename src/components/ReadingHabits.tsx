@@ -99,7 +99,7 @@ export function StreakCard({ streak, isOwn }: { streak: StreakInfo; isOwn: boole
             <span
               className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] ${
                 read
-                  ? "bg-gradient-to-b from-ember to-terracotta text-cream shadow-[0_0_10px_rgb(240_160_75/0.5)]"
+                  ? "bg-gradient-to-b from-ember to-terracotta text-on-accent shadow-[0_0_10px_rgb(240_160_75/0.5)]"
                   : "border border-dashed border-ink/25 text-transparent"
               }`}
             >

@@ -94,7 +94,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
     <div className="mx-auto max-w-[1040px] px-4 pt-10">
       {/* Leseausweis */}
       <section className="paper relative overflow-hidden p-6 motion-safe:animate-fade-up sm:p-8">
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-terracotta px-6 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-cream uppercase sm:px-8">
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-terracotta px-6 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-on-accent uppercase sm:px-8">
           <span>Leseausweis · BookBoxD</span>
           <span className="tabular-nums">Nr. {profile.id.slice(-6).toUpperCase()}</span>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeSelect } from "@/components/ThemeSelect";
 import { requireUser } from "@/lib/dal";
 import { AvatarForm, DeleteAccountForm, ProfileForm } from "./forms";
 
@@ -32,6 +33,12 @@ export default async function SettingsPage() {
           <AvatarForm avatarUrl={user.avatarUrl} />
         </section>
       </div>
+
+      {/* ID-26: Farbschema – gilt für diesen Browser, auch ohne Anmeldung über den Umschalter im Header */}
+      <section className="paper mt-6 max-w-2xl p-7 motion-safe:animate-fade-up sm:p-8" style={{ animationDelay: "200ms" }}>
+        <h2 className="mb-5 font-serif text-xl font-semibold text-ink">Darstellung</h2>
+        <ThemeSelect />
+      </section>
 
       <section
         className="paper mt-6 max-w-2xl border-l-4 border-[#8f2f1c]/60 p-7 motion-safe:animate-fade-up sm:p-8"
