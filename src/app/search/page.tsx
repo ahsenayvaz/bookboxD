@@ -51,7 +51,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             required
             defaultValue={q}
             placeholder="Titel oder Autor, z. B. „Sabahattin Ali“"
-            className="h-12 w-full rounded-xl bg-parchment px-4 text-base text-ink shadow-[inset_0_1px_3px_rgb(0_0_0/0.15)] outline-none placeholder:text-ink-soft/50 focus:ring-2 focus:ring-ember/60"
+            className="h-12 w-full rounded-xl bg-parchment px-4 text-base text-ink [color-scheme:light] shadow-[inset_0_1px_3px_rgb(0_0_0/0.15)] outline-none placeholder:text-ink-soft/50 focus:ring-2 focus:ring-ember/60"
           />
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           <button type="submit" className="btn-primary h-12 shrink-0 rounded-xl px-6">

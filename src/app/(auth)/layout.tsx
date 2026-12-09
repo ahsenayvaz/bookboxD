@@ -44,10 +44,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             aria-hidden
             className="flex flex-col items-center justify-center rounded-l-sm rounded-r-xl bg-[radial-gradient(ellipse_at_30%_20%,#c96a3e,#8f3d1f_60%,#6b2b14)] p-8 text-center shadow-[inset_8px_0_14px_-6px_rgb(0_0_0/0.5),0_30px_60px_-20px_rgb(0_0_0/0.8)]"
           >
-            <div className="absolute inset-5 rounded-lg border border-honey/50" />
-            <div className="absolute inset-7 rounded-md border border-honey/25" />
-            <LogoMark className="relative h-11 bg-gradient-to-b from-[#ffe7b0] to-honey" />
-            <p className="mt-2 font-hand text-xl text-honey/80">Mein Lesetagebuch</p>
+            <div className="absolute inset-5 rounded-lg border border-gold/50" />
+            <div className="absolute inset-7 rounded-md border border-gold/25" />
+            <LogoMark className="relative h-11 bg-gradient-to-b from-[#ffe7b0] to-gold" />
+            <p className="mt-2 font-hand text-xl text-gold/80">Mein Lesetagebuch</p>
           </div>
 
           <div className="auth-book-cover-back hidden rounded-l-xl rounded-r-sm bg-parchment-deep text-ink md:block">
