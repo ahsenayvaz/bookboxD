@@ -1,9 +1,10 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ReadingStatus } from "@/generated/prisma/enums";
+import { TOP_BOOKS_TAG } from "@/lib/community";
 import { getCurrentUser, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { getBook } from "@/lib/openlibrary";
@@ -42,6 +43,7 @@ export async function setReadingStatus(olid: string, status: ReadingStatus | nul
 
   if (status === null) {
     await prisma.libraryEntry.deleteMany({ where: { userId: user.id, book: { olid } } });
+    revalidateTag(TOP_BOOKS_TAG, "max");
     refresh();
     return;
   }
@@ -69,6 +71,8 @@ export async function setReadingStatus(olid: string, status: ReadingStatus | nul
     update: { status, ...finished },
   });
 
+  // ID-23: „Gelesen“ hinzugekommen oder weggefallen → Top 10 im Hintergrund neu berechnen
+  if (status === "READ" || entry?.status === "READ") revalidateTag(TOP_BOOKS_TAG, "max");
   refresh();
 }
 
@@ -134,6 +138,7 @@ export async function updateProgress(olid: string, _prev: FormState, formData: F
       : []),
   ]);
 
+  if (status === "READ" && entry.status !== "READ") revalidateTag(TOP_BOOKS_TAG, "max");
   refresh();
   if (finished && entry.status !== "READ") {
     return { success: "Geschafft! Das Buch steht jetzt im Regal „Gelesen“.", values: { page: String(page) } };

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { FloatingMotes, ReadingNook } from "@/components/ReadingNook";
 import { Shelf } from "@/components/Shelf";
+import { TOP_BOOKS_MIN, getTopBooks } from "@/lib/community";
 import { getCurrentUser } from "@/lib/dal";
 import { getTrendingBooks } from "@/lib/openlibrary";
 
@@ -38,7 +40,21 @@ export default function HomePage() {
       </section>
 
       <div className="mx-auto max-w-[1040px] px-4">
-        <section aria-labelledby="trending" className="mt-6">
+        <section aria-labelledby="top-books" className="mt-6">
+          <div className="flex items-baseline gap-4">
+            <h2 id="top-books" className="ornament-heading flex-1">
+              Top 10 bei BookBoxD
+            </h2>
+            <Link href="/top" className="mb-5 shrink-0 text-sm font-semibold text-ember hover:text-honey">
+              Zur Rangliste →
+            </Link>
+          </div>
+          <Suspense fallback={<ShelfSkeleton />}>
+            <TopBooks />
+          </Suspense>
+        </section>
+
+        <section aria-labelledby="trending" className="mt-16">
           <h2 id="trending" className="ornament-heading">
             Gerade gern gelesen
           </h2>
@@ -124,6 +140,26 @@ function ShelfSkeleton() {
         ))}
       </div>
       <div className="shelf-plank" aria-hidden />
+    </div>
+  );
+}
+
+// ID-23: meistgelesene Bücher der Community; mit zu wenigen Daten nur ein Hinweis
+async function TopBooks() {
+  await connection();
+  const books = await getTopBooks();
+  if (books.length < TOP_BOOKS_MIN) {
+    return (
+      <p className="font-hand text-xl text-tan">
+        Hier entsteht bald unsere Bestenliste – sobald ein paar mehr Bücher als „Gelesen“ markiert sind. Bis dahin:
+        Stöber doch durch das, was gerade überall gern gelesen wird.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-10">
+      <Shelf books={books.slice(0, 6)} />
+      {books.length > 6 && <Shelf books={books.slice(6)} />}
     </div>
   );
 }
