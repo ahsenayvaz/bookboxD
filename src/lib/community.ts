@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "./db";
+import { todayKey } from "./stats";
 
 // ───────────── ID-23: Top 10 der meistgelesenen Bücher ─────────────
 
@@ -82,4 +83,97 @@ export async function getTopBooks(): Promise<TopBook[]> {
       return [{ olid, title, authors, coverId, readCount: g._count._all, lastFinishedAt: g._max.finishedAt }];
     }),
   );
+}
+
+// ───────────── ID-27: Buch des Monats ─────────────
+
+/** Abstimmungsmonat „YYYY-MM“ in der Zeitzone der Nutzer (Europe/Istanbul) */
+export function currentMonthKey() {
+  return todayKey().slice(0, 7);
+}
+
+const parseMonth = (month: string) => month.split("-").map(Number) as [number, number];
+
+export function previousMonthKey(month: string) {
+  const [year, m] = parseMonth(month);
+  return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/** „2026-12“ → „Dezember 2026“ */
+export function formatMonth(month: string) {
+  const [year, m] = parseMonth(month);
+  return new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, m - 1, 1)),
+  );
+}
+
+/** Letzter Kalendertag des Monats – bis dahin läuft die Abstimmung */
+export function lastDayOfMonth(month: string) {
+  const [year, m] = parseMonth(month);
+  return new Date(Date.UTC(year, m, 0)).getUTCDate();
+}
+
+export type VotedBook = CommunityBook & {
+  votes: number;
+  /** Zeitpunkt der letzten noch gültigen Stimme für dieses Buch */
+  lastVoteAt: Date;
+};
+
+/*
+ * Gleichstand-Regel: Bei gleicher Stimmenzahl gewinnt das Buch, das diese Stimmenzahl zuerst erreicht hat –
+ * also das Buch, dessen letzte (noch gültige) Stimme am frühesten abgegeben wurde. Eine verschobene Stimme
+ * zählt ab dem Zeitpunkt des Verschiebens (updatedAt); da updatedAt nie vor createdAt liegt, genügt
+ * max(updatedAt). Ist auch dieser Zeitpunkt gleich, entscheidet der Titel (alphabetisch).
+ */
+export function rankVotes(books: VotedBook[]): VotedBook[] {
+  return [...books].sort(
+    (a, b) => b.votes - a.votes || a.lastVoteAt.getTime() - b.lastVoteAt.getTime() || byTitle(a, b),
+  );
+}
+
+// Live-Rangliste eines Monats (ungecacht)
+export async function getMonthRanking(month: string): Promise<VotedBook[]> {
+  const groups = await prisma.bookVote.groupBy({
+    by: ["bookId"],
+    where: { month },
+    _count: { _all: true },
+    _max: { updatedAt: true },
+  });
+  if (groups.length === 0) return [];
+
+  const books = await prisma.book.findMany({
+    where: { id: { in: groups.map((g) => g.bookId) } },
+    select: BOOK_SELECT,
+  });
+  const byId = new Map(books.map((b) => [b.id, b]));
+
+  return rankVotes(
+    groups.flatMap((g) => {
+      const book = byId.get(g.bookId);
+      if (!book || !g._max.updatedAt) return [];
+      const { olid, title, authors, coverId } = book;
+      return [{ olid, title, authors, coverId, votes: g._count._all, lastVoteAt: g._max.updatedAt }];
+    }),
+  );
+}
+
+// Sieger eines abgeschlossenen Monats – die Stimmen ändern sich nicht mehr, daher länger gecacht
+export async function getMonthWinner(month: string): Promise<VotedBook | null> {
+  "use cache";
+  cacheLife("hours");
+
+  return (await getMonthRanking(month))[0] ?? null;
+}
+
+/** Buch, dem der Nutzer im angegebenen Monat seine Stimme gegeben hat */
+export async function getUserVote(userId: string, month: string) {
+  const vote = await prisma.bookVote.findUnique({
+    where: { userId_month: { userId, month } },
+    select: { book: { select: { olid: true, title: true } } },
+  });
+  return vote?.book ?? null;
+}
+
+export function countVotes(olid: string, month: string) {
+  return prisma.bookVote.count({ where: { month, book: { olid } } });
 }
