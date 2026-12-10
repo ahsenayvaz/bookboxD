@@ -41,6 +41,7 @@ export default defineConfig({
         "src/components/SwipeDeck.tsx",
         "src/components/ThemeSelect.tsx",
         "src/components/ThemeToggle.tsx",
+        "src/components/VoteButton.tsx",
       ],
       exclude: ["src/lib/db.ts", "src/generated/**"],
     },

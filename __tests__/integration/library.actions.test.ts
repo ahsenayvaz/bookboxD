@@ -37,8 +37,11 @@ const { getCurrentUserMock, requireUserMock, getBookMock, refreshMock, redirectM
   };
 });
 
+const revalidateTagMock = vi.hoisted(() => vi.fn());
+
 vi.mock("next/cache", () => ({
   refresh: () => refreshMock(),
+  revalidateTag: (...args: unknown[]) => revalidateTagMock(...args),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -72,6 +75,7 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
     requireUserMock.mockResolvedValue(MOCK_USER);
     getBookMock.mockReset();
     refreshMock.mockReset();
+    revalidateTagMock.mockReset();
     redirectMock.mockClear();
     prismaMock.book.findUnique.mockReset();
     prismaMock.book.upsert.mockReset();
@@ -98,6 +102,7 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
       expect(prismaMock.libraryEntry.deleteMany).toHaveBeenCalledWith({
         where: { userId: "user_1", book: { olid: "OL100W" } },
       });
+      expect(revalidateTagMock).toHaveBeenCalledWith("top-books", "max");
       expect(refreshMock).toHaveBeenCalledTimes(1);
     });
 
@@ -122,6 +127,8 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
       expect(upsertArg.create.status).toBe("READ");
       expect(upsertArg.create.currentPage).toBe(500);
       expect(upsertArg.create.finishedAt).toBeInstanceOf(Date);
+      // ID-23: neues „Gelesen“ invalidiert die Top 10
+      expect(revalidateTagMock).toHaveBeenCalledWith("top-books", "max");
       expect(refreshMock).toHaveBeenCalledTimes(1);
     });
 
@@ -202,6 +209,8 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
         },
         update: { pagesRead: { increment: 45 } },
       });
+      // Kein neues „Gelesen“ → Top 10 bleibt unberührt
+      expect(revalidateTagMock).not.toHaveBeenCalled();
     });
 
     it("markiert das Buch beim Erreichen der letzten Seite automatisch als Gelesen", async () => {
@@ -221,6 +230,7 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Actions (UC-04, UC-05, UC-06
       const updateArg = prismaMock.libraryEntry.update.mock.calls[0][0];
       expect(updateArg.data.status).toBe("READ");
       expect(updateArg.data.finishedAt).toBeInstanceOf(Date);
+      expect(revalidateTagMock).toHaveBeenCalledWith("top-books", "max");
     });
 
     it("korrigiert bei Rückwärtskorrektur der Seitenzahl den heutigen ReadingLog-Eintrag (UC-05)", async () => {

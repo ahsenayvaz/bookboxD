@@ -11,6 +11,8 @@ import { ReviewForm } from "@/components/ReviewForm";
 import { StarRating } from "@/components/StarRating";
 import { Stars } from "@/components/Stars";
 import { StatusButtons } from "@/components/StatusButtons";
+import { VoteButton } from "@/components/VoteButton";
+import { countVotes, currentMonthKey, formatMonth, getUserVote } from "@/lib/community";
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { getBook } from "@/lib/openlibrary";
@@ -146,6 +148,16 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
               <CommunityRating olid={book.olid} />
             </Suspense>
           </div>
+          <div className="rounded-xl border border-line bg-walnut/60 p-5">
+            <h2 className="font-serif text-lg font-semibold text-cream italic">
+              <Link href="/buch-des-monats" className="hover:text-ember">
+                Buch des Monats
+              </Link>
+            </h2>
+            <Suspense fallback={<div className="h-[92px]" />}>
+              <MonthVote olid={book.olid} title={book.title} />
+            </Suspense>
+          </div>
         </aside>
       </div>
     </div>
@@ -254,6 +266,35 @@ async function CommunityRating({ olid }: { olid: string }) {
       <p className="mt-2 text-xs text-dusk">
         {ratings._count.rating} {ratings._count.rating === 1 ? "Bewertung" : "Bewertungen"} · {readers}× gelesen
       </p>
+    </div>
+  );
+}
+
+// ID-27: Stimme für das Buch des Monats
+async function MonthVote({ olid, title }: { olid: string; title: string }) {
+  // Monat und Stimmen hängen von der Anfragezeit ab
+  await connection();
+  const month = currentMonthKey();
+  const [user, votes] = await Promise.all([getCurrentUser(), countVotes(olid, month)]);
+  const vote = user ? await getUserVote(user.id, month) : null;
+
+  return (
+    <div className="mt-3">
+      <p className="text-xs text-dusk">
+        {votes} {votes === 1 ? "Stimme" : "Stimmen"} im {formatMonth(month)}
+      </p>
+      {user ? (
+        <div className="mt-3">
+          <VoteButton olid={olid} title={title} votedOlid={vote?.olid ?? null} votedTitle={vote?.title ?? null} />
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-tan">
+          <Link href="/login" className="font-semibold text-ember hover:text-honey">
+            Melde dich an
+          </Link>
+          , um für dein Buch des Monats zu stimmen.
+        </p>
+      )}
     </div>
   );
 }
