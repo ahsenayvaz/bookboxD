@@ -4,36 +4,15 @@ import { refresh, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ReadingStatus } from "@/generated/prisma/enums";
+import { ensureBook } from "@/lib/books";
 import { TOP_BOOKS_TAG } from "@/lib/community";
 import { getCurrentUser, requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
-import { getBook } from "@/lib/openlibrary";
 import { today } from "@/lib/stats";
 import type { FormState } from "@/lib/validation";
 
 // Obergrenze, falls Open Library keine Seitenzahl kennt
 const MAX_PAGES_FALLBACK = 20000;
-
-// Lokale Kopie des Buches holen – nur beim ersten Kontakt wird Open Library abgefragt (NFA-05)
-async function ensureBook(olid: string) {
-  const existing = await prisma.book.findUnique({ where: { olid } });
-  if (existing) return existing;
-
-  const details = await getBook(olid);
-  if (!details) return null;
-  return prisma.book.upsert({
-    where: { olid },
-    create: {
-      olid,
-      title: details.title,
-      authors: details.authors,
-      coverId: details.coverId,
-      pageCount: details.pageCount,
-      publishedYear: details.publishedYear,
-    },
-    update: {},
-  });
-}
 
 // ID-17 / ID-29: Buch einer Leseliste zuordnen, zwischen Listen verschieben (status) oder entfernen (null)
 export async function setReadingStatus(olid: string, status: ReadingStatus | null) {
