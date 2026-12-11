@@ -65,18 +65,50 @@ export default function KvkkPage() {
       <p>
         Veriler, veritabanı hizmet sağlayıcısı Supabase’in {DB_REGION} bölgesindeki sunucularında saklanır; bu
         nedenle KVKK md. 9 kapsamında yurt dışına aktarım söz konusudur. Kitap arama için kullanılan Open Library
-        servisine yalnızca arama terimleri iletilir, kişisel veri aktarılmaz. Verileriniz reklam veya pazarlama
+        servisine yalnızca arama terimleri iletilir, kişisel veri aktarılmaz. İsteğe bağlı yapay zekâ asistanını
+        kullanmanız hâlinde yapılan aktarım 6. bölümde açıklanmıştır. Verileriniz reklam veya pazarlama
         amacıyla üçüncü kişilerle paylaşılmaz.
       </p>
 
-      <h2>6. Saklama Süresi</h2>
+      <h2 id="yapay-zeka-asistani">6. Yapay Zekâ Asistanı (isteğe bağlı)</h2>
+      <p>
+        <Link href="/assistent">KI-Assistent</Link> sayfasında kitaplarla ilgili sorular sorabilir ve kişisel okuma
+        önerileri alabilirsiniz. Bu özelliğin kullanımı tamamen isteğe bağlıdır; kullanmadığınız sürece bu amaçla
+        hiçbir veri aktarılmaz.
+      </p>
+      <ul>
+        <li>
+          <strong>Aktarılan veriler:</strong> sorunuzun ve mevcut sohbetin metni ile kitaplığınızda en son
+          güncellenen en fazla 30 kitap (başlık, yazar, okuma durumu ve verdiğiniz puan). E-posta adresiniz,
+          şifreniz, kullanıcı adınız ve profil bilgileriniz aktarılmaz.
+        </li>
+        <li>
+          <strong>Alıcı:</strong> Claude dil modelinin sağlayıcısı Anthropic PBC, 548 Market Street, PMB 90375, San
+          Francisco, CA 94104, ABD.
+        </li>
+        <li>
+          <strong>Yurt dışına aktarım:</strong> Veriler ABD’ye aktarılır. Bu aktarım, KVKK md. 9 kapsamında açık
+          rızanıza dayanır; ABD’de Türkiye ile eşdeğer bir koruma düzeyi bulunmayabilir.
+        </li>
+        <li>
+          <strong>Hukuki sebep:</strong> asistana soru göndererek verdiğiniz açık rıza (KVKK md. 5/1). Asistanı
+          kullanmayı bırakarak rızanızı dilediğiniz zaman geri alabilirsiniz.
+        </li>
+        <li>
+          <strong>Saklama:</strong> BookBoxD sohbetlerinizi saklamaz; sohbetler yalnızca tarayıcı sekmenizde bulunur
+          ve sayfa yenilendiğinde silinir. Yalnızca günlük kota için günde kaç soru sorduğunuz sayılır.
+        </li>
+      </ul>
+      <p>Yanıtlar yapay zekâ tarafından otomatik olarak üretilir ve hatalı olabilir.</p>
+
+      <h2>7. Saklama Süresi</h2>
       <p>
         Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı{" "}
         <Link href="/settings">Ayarlar → Hesabı sil</Link> üzerinden dilediğiniz zaman silebilirsiniz; bu durumda
         tüm verileriniz derhal ve kalıcı olarak silinir.
       </p>
 
-      <h2>7. İlgili Kişinin Hakları (KVKK md. 11)</h2>
+      <h2>8. İlgili Kişinin Hakları (KVKK md. 11)</h2>
       <p>Veri sorumlusuna başvurarak;</p>
       <ul>
         <li>kişisel verilerinizin işlenip işlenmediğini öğrenme ve işlenmişse bilgi talep etme,</li>

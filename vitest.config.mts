@@ -25,6 +25,7 @@ export default defineConfig({
         "src/app/(auth)/login/LoginForm.tsx",
         "src/app/(auth)/register/RegisterForm.tsx",
         "src/app/settings/forms.tsx",
+        "src/components/AssistantChat.tsx",
         "src/components/BlindDate.tsx",
         "src/components/ChallengeForm.tsx",
         "src/components/FollowButton.tsx",

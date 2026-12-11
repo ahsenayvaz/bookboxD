@@ -85,18 +85,56 @@ export default function PrivacyPage() {
           aufbaut.
         </li>
         <li>
+          <strong>Anthropic</strong> (USA): nur wenn du den optionalen KI-Assistenten nutzt – Details in Abschnitt 7.
+        </li>
+        <li>
           <strong>Schriftarten</strong> werden lokal ausgeliefert; es findet keine Verbindung zu Google Fonts statt.
         </li>
       </ul>
 
-      <h2>7. Speicherdauer</h2>
+      <h2 id="ki-assistent">7. KI-Assistent (optional)</h2>
+      <p>
+        Unter <Link href="/assistent">KI-Assistent</Link> kannst du Fragen zu Büchern stellen und dir persönliche
+        Leseempfehlungen geben lassen. Die Nutzung ist freiwillig; ohne sie werden für diesen Zweck keine Daten
+        übermittelt.
+      </p>
+      <ul>
+        <li>
+          <strong>Übermittelte Daten:</strong> der Text deiner Frage und der bisherigen Unterhaltung sowie bis zu 30
+          zuletzt geänderte Bücher deiner Bibliothek (Titel, Autoren, Lesestatus und deine Bewertung). E-Mail-Adresse,
+          Passwort, Benutzername und Profildaten werden nicht übermittelt.
+        </li>
+        <li>
+          <strong>Empfänger:</strong> Anthropic PBC, 548 Market Street, PMB 90375, San Francisco, CA 94104, USA, als
+          Anbieter des Sprachmodells Claude.
+        </li>
+        <li>
+          <strong>Drittlandübermittlung:</strong> Die Daten werden in die USA übermittelt, wo kein mit der EU
+          vergleichbares Datenschutzniveau garantiert ist. Mögliche Risiken sind etwa, dass US-Behörden auf die Daten
+          zugreifen können. Grundlage ist deine ausdrückliche Einwilligung (Art. 49 Abs. 1 lit. a DSGVO).
+        </li>
+        <li>
+          <strong>Rechtsgrundlage:</strong> deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die du erteilst, indem du
+          dem Assistenten eine Frage sendest. Du kannst sie jederzeit widerrufen, indem du den Assistenten nicht mehr
+          nutzt.
+        </li>
+        <li>
+          <strong>Speicherung:</strong> BookBoxD speichert deine Unterhaltungen nicht; sie existieren nur in deinem
+          Browser-Tab und sind nach dem Neuladen weg. Wir zählen lediglich, wie viele Fragen du pro Tag stellst
+          (Tageskontingent). Anthropic kann Anfragen nach eigenen Richtlinien zeitlich begrenzt speichern, nutzt sie
+          aber nicht zum Training seiner Modelle.
+        </li>
+      </ul>
+      <p>Die Antworten werden automatisch von einer KI erzeugt und können fehlerhaft sein.</p>
+
+      <h2>8. Speicherdauer</h2>
       <p>
         Wir speichern deine Daten, solange dein Konto besteht. Unter{" "}
         <Link href="/settings">Einstellungen → Konto löschen</Link> kannst du dein Konto jederzeit selbst löschen;
         dabei werden alle zugehörigen Daten sofort und vollständig entfernt.
       </p>
 
-      <h2>8. Deine Rechte</h2>
+      <h2>9. Deine Rechte</h2>
       <p>Du hast nach der DSGVO insbesondere das Recht auf</p>
       <ul>
         <li>Auskunft über deine gespeicherten Daten (Art. 15),</li>
