@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalLanguageNote } from "@/components/LegalLanguageNote";
 import { ADDRESS, CONTACT_EMAIL, DB_REGION, LEGAL_UPDATED, RESPONSIBLE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "KVKK Aydınlatma Metni" };
@@ -7,6 +8,8 @@ export const metadata: Metadata = { title: "KVKK Aydınlatma Metni" };
 export default function KvkkPage() {
   return (
     <div className="px-4 pt-10">
+    {/* ID-25: Rechtstext bleibt Türkisch; in anderen Sprachen ein kurzer Hinweis */}
+    <LegalLanguageNote text="kvkk" />
     <article lang="tr" className="paper prose-paper mx-auto max-w-3xl p-7 text-[15px] motion-safe:animate-fade-up sm:p-12">
       <h1 className="font-serif text-4xl font-semibold text-ink [font-variation-settings:'SOFT'_100]">KVKK Aydınlatma Metni</h1>
       <p className="mt-3 text-xs text-ink-soft">

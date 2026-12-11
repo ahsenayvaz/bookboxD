@@ -1,5 +1,7 @@
 import { Loading } from "@/components/Loading";
+import { getI18n } from "@/i18n/server";
 
-export default function ProfileLoading() {
-  return <Loading label="Profil wird geladen…" />;
+export default async function ProfileLoading() {
+  const { t } = await getI18n();
+  return <Loading label={t.loading.profile} />;
 }

@@ -5,10 +5,12 @@ import { useActionState } from "react";
 import { register } from "@/actions/auth";
 import { FieldError, FormAlert } from "@/components/FormMessages";
 import { SubmitButton } from "@/components/SubmitButton";
+import { useI18n } from "@/i18n/client";
 
 export function RegisterForm() {
   const [state, formAction] = useActionState(register, undefined);
   const errors = state?.fieldErrors;
+  const { t } = useI18n();
 
   return (
     <form action={formAction} className="space-y-4">
@@ -16,7 +18,7 @@ export function RegisterForm() {
 
       <div>
         <label htmlFor="email" className="field-label">
-          E-Mail-Adresse
+          {t.auth.email}
         </label>
         <input
           id="email"
@@ -34,7 +36,7 @@ export function RegisterForm() {
 
       <div>
         <label htmlFor="username" className="field-label">
-          Benutzername
+          {t.auth.username}
         </label>
         <input
           id="username"
@@ -54,7 +56,7 @@ export function RegisterForm() {
 
       <div>
         <label htmlFor="password" className="field-label">
-          Passwort <span className="font-normal text-ink-soft/70 not-italic">(mind. 8 Zeichen)</span>
+          {t.auth.password} <span className="font-normal text-ink-soft/70 not-italic">{t.auth.passwordHint}</span>
         </label>
         <input
           id="password"
@@ -81,22 +83,22 @@ export function RegisterForm() {
             className="mt-0.5 h-4 w-4 shrink-0 accent-terracotta"
           />
           <span>
-            Ich habe die{" "}
+            {t.auth.privacyBefore}{" "}
             <Link href="/datenschutz" target="_blank" className="font-medium text-terracotta-deep underline decoration-terracotta/40 underline-offset-2 hover:decoration-terracotta">
-              Datenschutzerklärung
+              {t.auth.privacyLink}
             </Link>{" "}
-            und das{" "}
+            {t.auth.privacyAnd}{" "}
             <Link href="/kvkk" target="_blank" className="font-medium text-terracotta-deep underline decoration-terracotta/40 underline-offset-2 hover:decoration-terracotta">
-              KVKK-Aydınlatma Metni
-            </Link>{" "}
-            gelesen.
+              {t.auth.kvkkLink}
+            </Link>
+            {t.auth.privacyAfter}
           </span>
         </label>
         <FieldError id="privacy-error" errors={errors?.privacy} />
       </div>
 
-      <SubmitButton pendingText="Konto wird erstellt…" className="btn-primary mt-2 w-full py-3">
-        Registrieren
+      <SubmitButton pendingText={t.auth.creating} className="btn-primary mt-2 w-full py-3">
+        {t.auth.register}
       </SubmitButton>
     </form>
   );

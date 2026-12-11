@@ -3,36 +3,39 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BookCover } from "@/components/BookCover";
+import type { Dictionary, Locale } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { TOP_BOOKS_MIN, getTopBooks } from "@/lib/community";
 
-export const metadata: Metadata = {
-  title: "Top 10",
-  description: "Die zehn Bücher, die bei BookBoxD am häufigsten als „Gelesen“ markiert wurden.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.top.metaTitle, description: t.top.metaDescription };
+}
 
 // ID-23: Top 10 der meistgelesenen Bücher
-export default function TopPage() {
+export default async function TopPage() {
+  const { t, locale } = await getI18n();
+
   return (
     <div className="mx-auto max-w-[760px] px-4 pt-10">
       <div className="motion-safe:animate-fade-up">
-        <p className="font-hand text-2xl text-ember">Was alle gelesen haben</p>
+        <p className="font-hand text-2xl text-ember">{t.top.kicker}</p>
         <h1 className="font-serif text-4xl font-semibold text-cream [font-variation-settings:'SOFT'_100]">
-          Top 10 der meistgelesenen Bücher
+          {t.top.title}
         </h1>
         <p className="mt-3 max-w-xl leading-relaxed text-sand">
-          Gezählt wird, wie viele Leserinnen und Leser ein Buch in ihr Regal „Gelesen“ gestellt haben. Bei
-          Gleichstand liegt das Buch vorn, das zuletzt jemand zu Ende gelesen hat.
+          {t.top.intro}
         </p>
       </div>
 
       <Suspense fallback={<TopListSkeleton />}>
-        <TopList />
+        <TopList t={t} locale={locale} />
       </Suspense>
     </div>
   );
 }
 
-async function TopList() {
+async function TopList({ t, locale }: { t: Dictionary; locale: Locale }) {
   // Daten aus der Datenbank erst zur Anfragezeit laden (kein Prerendering); die Liste selbst ist kurz gecacht
   await connection();
   const books = await getTopBooks();
@@ -40,13 +43,12 @@ async function TopList() {
   if (books.length < TOP_BOOKS_MIN) {
     return (
       <div className="paper mt-10 p-8 text-center">
-        <p className="font-hand text-2xl text-terracotta-deep">Die Bestenliste füllt sich noch …</p>
+        <p className="font-hand text-2xl text-terracotta-deep">{t.top.fillingTitle}</p>
         <p className="mx-auto mt-2 max-w-md leading-relaxed text-ink-soft">
-          Sobald mindestens {TOP_BOOKS_MIN} Bücher gelesen wurden, erscheint hier die Rangliste. Markiere deine
-          Bücher als „Gelesen“ und hilf mit, sie zu füllen.
+          {t.top.fillingText(TOP_BOOKS_MIN)}
         </p>
         <Link href="/search" className="btn-primary mt-5">
-          Bücher entdecken
+          {t.top.discover}
         </Link>
       </div>
     );
@@ -72,8 +74,15 @@ async function TopList() {
             >
               {i + 1}
             </span>
-            <span className="sr-only">Platz {i + 1}:</span>
-            <BookCover coverId={book.coverId} title={book.title} size="M" sizes="56px" className="w-14 shrink-0" />
+            <span className="sr-only">{t.common.place(i + 1)}</span>
+            <BookCover
+              coverId={book.coverId}
+              title={book.title}
+              size="M"
+              sizes="56px"
+              className="w-14 shrink-0"
+              locale={locale}
+            />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-serif text-lg font-semibold text-cream group-hover:text-ember">
                 {book.title}
@@ -84,7 +93,7 @@ async function TopList() {
             </span>
             <span className="shrink-0 text-right">
               <span className="block font-serif text-2xl font-semibold text-cream tabular-nums">{book.readCount}</span>
-              <span className="block text-xs text-dusk">× gelesen</span>
+              <span className="block text-xs text-dusk">{t.top.timesRead}</span>
             </span>
           </Link>
         </li>

@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { voteForBook, withdrawVote, type VoteResult } from "@/actions/community";
+import { useI18n } from "@/i18n/client";
 
 type Props = {
   olid: string;
@@ -18,6 +19,7 @@ export function VoteButton({ olid, title, votedOlid, votedTitle, compact = false
   const [current, setCurrent] = useOptimistic(votedOlid);
   const [result, setResult] = useState<VoteResult>({});
   const [pending, startTransition] = useTransition();
+  const { t } = useI18n();
   const votedHere = current === olid;
   const votedElsewhere = current !== null && !votedHere;
 
@@ -28,11 +30,7 @@ export function VoteButton({ olid, title, votedOlid, votedTitle, compact = false
     });
   }
 
-  const label = votedHere
-    ? "Stimme zurückziehen"
-    : votedElsewhere
-      ? "Stimme hierher verschieben"
-      : "Für dieses Buch stimmen";
+  const label = votedHere ? t.vote.withdraw : votedElsewhere ? t.vote.move : t.vote.vote;
   const message = result.error ? <span className="font-medium text-error">{result.error}</span> : result.success;
 
   if (compact) {
@@ -42,7 +40,7 @@ export function VoteButton({ olid, title, votedOlid, votedTitle, compact = false
           type="button"
           onClick={toggle}
           aria-pressed={votedHere}
-          aria-label={votedHere ? `Stimme für „${title}“ zurückziehen` : `Für „${title}“ stimmen`}
+          aria-label={votedHere ? t.vote.withdrawFor(title) : t.vote.voteFor(title)}
           aria-busy={pending}
           className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold ring-1 transition-colors ${
             votedHere
@@ -55,10 +53,10 @@ export function VoteButton({ olid, title, votedOlid, votedTitle, compact = false
               <span aria-hidden className="inline-block motion-safe:animate-pop">
                 ✓
               </span>{" "}
-              Deine Stimme
+              {t.vote.yourVote}
             </>
           ) : (
-            "Abstimmen"
+            t.vote.voteShort
           )}
         </button>
         <p className="sr-only" aria-live="polite">
@@ -87,10 +85,10 @@ export function VoteButton({ olid, title, votedOlid, votedTitle, compact = false
       <p className="mt-2 min-h-5 text-xs leading-relaxed text-tan" aria-live="polite">
         {message ??
           (votedHere
-            ? "Dieses Buch hat deine Stimme für diesen Monat."
+            ? t.vote.hasYourVote
             : votedElsewhere && votedTitle
-              ? `Deine Stimme liegt gerade bei „${votedTitle}“.`
-              : "Du hast eine Stimme pro Monat.")}
+              ? t.vote.votedFor(votedTitle)
+              : t.vote.onePerMonth)}
       </p>
     </div>
   );

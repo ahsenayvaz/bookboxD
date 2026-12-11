@@ -3,37 +3,44 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BlindDate } from "@/components/BlindDate";
 import { SwipeDeck } from "@/components/SwipeDeck";
+import type { Dictionary } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/dal";
 import { getRecommendations, splitPool } from "@/lib/recommendations";
 
-export const metadata: Metadata = { title: "Entdecken" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.discover.metaTitle };
+}
 
 // ID-24 (Wischgeste) und ID-28 (Blind Date mit einem Buch)
-export default function DiscoverPage() {
+export default async function DiscoverPage() {
+  const { t } = await getI18n();
+
   return (
     <div className="mx-auto max-w-[1040px] px-4 pt-10">
       <div className="motion-safe:animate-fade-up">
-        <p className="font-hand text-2xl text-ember">Lust auf etwas Neues?</p>
-        <h1 className="font-serif text-4xl font-semibold text-cream [font-variation-settings:'SOFT'_100]">Entdecken</h1>
+        <p className="font-hand text-2xl text-ember">{t.discover.kicker}</p>
+        <h1 className="font-serif text-4xl font-semibold text-cream [font-variation-settings:'SOFT'_100]">{t.discover.title}</h1>
         {/* Gemeinschaftslisten sind auf kleinen Bildschirmen nicht in der Kopfzeile – hier erreichbar */}
-        <nav aria-label="Weitere Listen" className="mt-4 flex flex-wrap gap-3 text-sm">
+        <nav aria-label={t.discover.moreLists} className="mt-4 flex flex-wrap gap-3 text-sm">
           <Link href="/top" className="btn-ghost">
-            Top 10 der Community
+            {t.discover.top}
           </Link>
           <Link href="/buch-des-monats" className="btn-ghost">
-            Buch des Monats
+            {t.discover.bookOfTheMonth}
           </Link>
         </nav>
       </div>
 
       <Suspense fallback={<DiscoverSkeleton />}>
-        <Discover />
+        <Discover t={t} />
       </Suspense>
     </div>
   );
 }
 
-async function Discover() {
+async function Discover({ t }: { t: Dictionary }) {
   const user = await getCurrentUser();
   const { books, subjects, personalized } = await getRecommendations(user?.id ?? null);
   const { swipe, blindDate } = splitPool(books);
@@ -44,20 +51,20 @@ async function Discover() {
       <p className="mt-3 max-w-2xl text-sand">
         {personalized ? (
           <>
-            Passend zu deinen Lieblingsthemen:{" "}
+            {t.discover.personalized}{" "}
             <span className="font-semibold text-cream">{subjects.join(", ")}</span>.
           </>
         ) : loggedIn ? (
-          "Sobald du Bücher als „Gelesen“ oder „Lese ich“ markierst, werden die Empfehlungen persönlicher. Bis dahin: was gerade viele lesen."
+          t.discover.loggedInHint
         ) : (
-          "Was gerade viele lesen – melde dich an, um Bücher direkt auf deine Liste „Will lesen“ zu setzen."
+          t.discover.guestHint
         )}
       </p>
 
       <div className="mt-10 grid gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
         <section aria-labelledby="swipe-heading" className="motion-safe:animate-fade-up">
           <h2 id="swipe-heading" className="ornament-heading">
-            Wisch dich durch
+            {t.discover.swipeHeading}
           </h2>
           <SwipeDeck books={swipe} loggedIn={loggedIn} />
         </section>
@@ -68,11 +75,10 @@ async function Discover() {
           style={{ animationDelay: "120ms" }}
         >
           <h2 id="blind-date-heading" className="ornament-heading">
-            Blind Date mit einem Buch
+            {t.discover.blindDateHeading}
           </h2>
           <p className="-mt-2 mb-6 text-sm text-sand">
-            Zwei Bücher, eingeschlagen in Packpapier. Nur ein kleiner Hinweis verrät etwas – deck auf, was dich neugierig
-            macht.
+            {t.discover.blindDateIntro}
           </p>
           <BlindDate books={blindDate} loggedIn={loggedIn} />
         </section>

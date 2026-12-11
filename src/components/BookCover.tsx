@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { DEFAULT_LOCALE, dictionaries, type Locale } from "@/i18n";
 
 type Props = {
   coverId: number | null;
@@ -8,15 +9,17 @@ type Props = {
   sizes: string;
   priority?: boolean;
   className?: string;
+  /** Sprache des Alternativtexts (Server-Komponenten reichen sie durch, Client-Komponenten nutzen useI18n) */
+  locale?: Locale;
 };
 
-export function BookCover({ coverId, title, size = "L", sizes, priority, className = "" }: Props) {
+export function BookCover({ coverId, title, size = "L", sizes, priority, className = "", locale = DEFAULT_LOCALE }: Props) {
   return (
     <div className={`book aspect-[2/3] ${className}`}>
       {coverId ? (
         <Image
           src={`https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`}
-          alt={`Cover von „${title}“`}
+          alt={dictionaries[locale].common.coverOf(title)}
           fill
           sizes={sizes}
           priority={priority}

@@ -4,10 +4,12 @@ import { useActionState } from "react";
 import { login } from "@/actions/auth";
 import { FieldError, FormAlert } from "@/components/FormMessages";
 import { SubmitButton } from "@/components/SubmitButton";
+import { useI18n } from "@/i18n/client";
 
 export function LoginForm() {
   const [state, formAction] = useActionState(login, undefined);
   const errors = state?.fieldErrors;
+  const { t } = useI18n();
 
   return (
     <form action={formAction} className="space-y-4">
@@ -15,7 +17,7 @@ export function LoginForm() {
 
       <div>
         <label htmlFor="identifier" className="field-label">
-          E-Mail oder Benutzername
+          {t.auth.identifier}
         </label>
         <input
           id="identifier"
@@ -32,7 +34,7 @@ export function LoginForm() {
 
       <div>
         <label htmlFor="password" className="field-label">
-          Passwort
+          {t.auth.password}
         </label>
         <input
           id="password"
@@ -47,8 +49,8 @@ export function LoginForm() {
         <FieldError id="password-error" errors={errors?.password} />
       </div>
 
-      <SubmitButton pendingText="Anmelden…" className="btn-primary mt-2 w-full py-3">
-        Anmelden
+      <SubmitButton pendingText={t.auth.loggingIn} className="btn-primary mt-2 w-full py-3">
+        {t.common.login}
       </SubmitButton>
     </form>
   );

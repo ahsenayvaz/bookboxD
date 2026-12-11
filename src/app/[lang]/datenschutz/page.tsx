@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalLanguageNote } from "@/components/LegalLanguageNote";
 import { ADDRESS, CONTACT_EMAIL, DB_REGION, LEGAL_UPDATED, RESPONSIBLE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Datenschutzerklärung" };
@@ -7,6 +8,8 @@ export const metadata: Metadata = { title: "Datenschutzerklärung" };
 export default function PrivacyPage() {
   return (
     <div className="px-4 pt-10">
+    {/* ID-25: Rechtstext bleibt Deutsch; in anderen Sprachen ein kurzer Hinweis */}
+    <LegalLanguageNote text="privacy" />
     <article className="paper prose-paper mx-auto max-w-3xl p-7 text-[15px] motion-safe:animate-fade-up sm:p-12">
       <h1 className="font-serif text-4xl font-semibold text-ink [font-variation-settings:'SOFT'_100]">Datenschutzerklärung</h1>
       <p className="mt-3 text-xs text-ink-soft">
@@ -44,7 +47,7 @@ export default function PrivacyPage() {
           Rezensionen.
         </li>
         <li>
-          <strong>Technische Daten:</strong> ein Session-Cookie, ggf. ein Cookie für dein Farbschema sowie
+          <strong>Technische Daten:</strong> ein Session-Cookie, ggf. je ein Cookie für dein Farbschema und deine Sprache sowie
           Verbindungsdaten (z. B. IP-Adresse), die beim Aufruf der Seite technisch anfallen.
         </li>
       </ul>
@@ -62,7 +65,8 @@ export default function PrivacyPage() {
         Anmeldung bis zu 30 Tage angemeldet. Es ist signiert, für Skripte nicht lesbar und wird beim Abmelden
         gelöscht. Nur wenn du selbst ein Farbschema auswählst, speichern wir diese Wahl („dark“, „light“ oder
         „system“) für ein Jahr in <code>bbd_theme</code>; es enthält keine personenbezogenen Daten und wird nicht
-        an Dritte übermittelt. Tracking- oder Werbe-Cookies setzen wir nicht ein.
+        an Dritte übermittelt. Ebenso speichern wir die Sprache der Oberfläche („de“ oder „en“) für ein Jahr in{" "}
+        <code>bbd_locale</code>, sobald du sie umstellst. Tracking- oder Werbe-Cookies setzen wir nicht ein.
       </p>
 
       <h2>5. Öffentlich sichtbare Daten</h2>

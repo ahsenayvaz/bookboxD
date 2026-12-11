@@ -7,13 +7,16 @@ import { ChallengeCard, StreakCard } from "@/components/ReadingHabits";
 import { Shelf } from "@/components/Shelf";
 import { SimilarReaders } from "@/components/SimilarReaders";
 import type { ReadingStatus } from "@/generated/prisma/enums";
+import { formatDate, formatNumber, type Locale } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { getFollowCounts, getSimilarReaders, isFollowing } from "@/lib/social";
 import { getChallenge, getProfileStats } from "@/lib/stats";
 
-export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
-  return { title: `Profil von ${(await params).username}` };
+export async function generateMetadata({ params }: PageProps<"/[lang]/u/[username]">): Promise<Metadata> {
+  const [{ username }, { t }] = await Promise.all([params, getI18n()]);
+  return { title: t.profile.metaTitle(username) };
 }
 
 function getShelf(userId: string, status: ReadingStatus) {
@@ -28,12 +31,12 @@ function getShelf(userId: string, status: ReadingStatus) {
   });
 }
 
-function Count({ value }: { value: number }) {
-  return <span className="font-semibold text-ink tabular-nums">{value.toLocaleString("de-DE")}</span>;
+function Count({ value, locale }: { value: number; locale: Locale }) {
+  return <span className="font-semibold text-ink tabular-nums">{formatNumber(value, locale)}</span>;
 }
 
-export default async function ProfilePage({ params }: PageProps<"/u/[username]">) {
-  const { username } = await params;
+export default async function ProfilePage({ params }: PageProps<"/[lang]/u/[username]">) {
+  const [{ username }, { t, locale }] = await Promise.all([params, getI18n()]);
   const profile = await prisma.user.findUnique({
     where: { username: username.toLowerCase() },
     select: { id: true, username: true, bio: true, avatarUrl: true, createdAt: true },
@@ -56,52 +59,33 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   const isOwn = viewer?.id === profile.id;
 
   const statItems = [
-    [stats.read, "gelesen"],
-    [stats.readThisYear, "dieses Jahr"],
-    [stats.wantToRead, "auf der Wunschliste"],
-    [stats.reviews, "Rezensionen"],
-    [stats.streak.current, "Tage Streak"],
+    [stats.read, t.profile.stats.read],
+    [stats.readThisYear, t.profile.stats.thisYear],
+    [stats.wantToRead, t.profile.stats.wishlist],
+    [stats.reviews, t.profile.stats.reviews],
+    [stats.streak.current, t.profile.stats.streak],
   ] as const;
 
   const shelves = [
-    {
-      title: "Lese ich gerade",
-      status: "READING",
-      entries: reading,
-      count: stats.reading,
-      showProgress: true,
-      empty: "Gerade liegt kein Buch auf dem Nachttisch.",
-    },
-    {
-      title: "Zuletzt gelesen",
-      status: "READ",
-      entries: read,
-      count: stats.read,
-      showProgress: false,
-      empty: "Dieses Regal wartet noch auf sein erstes Buch.",
-    },
-    {
-      title: "Will ich lesen",
-      status: "WANT_TO_READ",
-      entries: wantToRead,
-      count: stats.wantToRead,
-      showProgress: false,
-      empty: "Die Wunschliste ist noch leer.",
-    },
-  ];
+    { status: "READING", entries: reading, count: stats.reading, showProgress: true },
+    { status: "READ", entries: read, count: stats.read, showProgress: false },
+    { status: "WANT_TO_READ", entries: wantToRead, count: stats.wantToRead, showProgress: false },
+  ] as const;
 
   return (
     <div className="mx-auto max-w-[1040px] px-4 pt-10">
       {/* Leseausweis */}
       <section className="paper relative overflow-hidden p-6 motion-safe:animate-fade-up sm:p-8">
         <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-terracotta px-6 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-on-accent uppercase sm:px-8">
-          <span>Leseausweis · BookBoxD</span>
-          <span className="tabular-nums">Nr. {profile.id.slice(-6).toUpperCase()}</span>
+          <span>{t.profile.card}</span>
+          <span className="tabular-nums">
+            {t.profile.number} {profile.id.slice(-6).toUpperCase()}
+          </span>
         </div>
 
         <div className="mt-6 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-5">
-            <Avatar src={profile.avatarUrl} size={104} alt={`Profilbild von ${profile.username}`} />
+            <Avatar src={profile.avatarUrl} size={104} alt={t.profile.avatarAlt(profile.username)} />
             <div className="min-w-0">
               <h1 className="truncate font-serif text-3xl font-semibold text-ink [font-variation-settings:'SOFT'_100]">
                 {profile.username}
@@ -112,11 +96,11 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {/* Stempel */}
                 <span className="inline-block -rotate-3 rounded border-2 border-terracotta/70 px-2 py-0.5 text-[11px] font-bold tracking-wider text-terracotta/80 uppercase">
-                  Mitglied seit {profile.createdAt.toLocaleDateString("de-DE", { month: "short", year: "numeric" })}
+                  {t.profile.memberSince(formatDate(profile.createdAt, locale, { month: "short", year: "numeric" }))}
                 </span>
                 {isOwn && (
                   <Link href="/settings" className="btn-ghost-ink px-3.5 py-1.5 text-xs">
-                    Profil bearbeiten
+                    {t.profile.edit}
                   </Link>
                 )}
                 {/* ID-16: Folgen nur für angemeldete Besucher fremder Profile */}
@@ -125,22 +109,24 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
                     <FollowButton username={profile.username} following={viewerFollows} />
                   ) : (
                     <Link href="/login" className="btn-ghost-ink px-3.5 py-1.5 text-xs">
-                      Anmelden, um zu folgen
+                      {t.profile.loginToFollow}
                     </Link>
                   ))}
               </div>
               {/* ID-16: Verbindungen */}
               <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
                 <span>
-                  <Count value={follows.followers} /> Follower
+                  <Count value={follows.followers} locale={locale} /> {t.profile.followers}
                 </span>
                 {isOwn ? (
                   <Link href="/leser" className="hover:text-terracotta-deep">
-                    Du folgst <Count value={follows.following} /> {follows.following === 1 ? "Leser" : "Lesern"}
+                    {t.profile.youFollow} <Count value={follows.following} locale={locale} />{" "}
+                    {t.profile.readers(follows.following)}
                   </Link>
                 ) : (
                   <span>
-                    Folgt <Count value={follows.following} /> {follows.following === 1 ? "Leser" : "Lesern"}
+                    {t.profile.follows} <Count value={follows.following} locale={locale} />{" "}
+                    {t.profile.readers(follows.following)}
                   </span>
                 )}
               </p>
@@ -151,7 +137,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
             {statItems.map(([value, label]) => (
               <div key={label} className="flex flex-col-reverse px-3 sm:px-4">
                 <dt className="mt-1 text-[11px] leading-tight text-ink-soft">{label}</dt>
-                <dd className="font-serif text-3xl font-semibold text-ink">{value.toLocaleString("de-DE")}</dd>
+                <dd className="font-serif text-3xl font-semibold text-ink">{formatNumber(value, locale)}</dd>
               </div>
             ))}
           </dl>
@@ -160,12 +146,12 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
 
       {/* ID-21 / ID-22: Lesegewohnheiten */}
       <section
-        aria-label="Lesegewohnheiten"
+        aria-label={t.profile.habits}
         className="mt-6 grid gap-6 motion-safe:animate-fade-up md:grid-cols-2"
         style={{ animationDelay: "80ms" }}
       >
-        <ChallengeCard challenge={challenge} isOwn={isOwn} />
-        <StreakCard streak={stats.streak} isOwn={isOwn} />
+        <ChallengeCard challenge={challenge} isOwn={isOwn} locale={locale} />
+        <StreakCard streak={stats.streak} isOwn={isOwn} locale={locale} />
       </section>
 
       {/* ID-30: Kompakte Vorschläge ähnlicher Leser auf dem eigenen Profil */}
@@ -177,32 +163,33 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
         >
           <div className="flex items-baseline gap-4">
             <h2 id="similar-readers" className="ornament-heading flex-1">
-              Ähnliche Leser
+              {t.profile.similar}
             </h2>
             <Link href="/leser" className="mb-5 shrink-0 text-sm text-ember hover:text-honey">
-              Zur Lesegemeinschaft →
+              {t.profile.toCommunity}
             </Link>
           </div>
-          <SimilarReaders readers={similarReaders} layout="grid" />
+          <SimilarReaders readers={similarReaders} layout="grid" locale={locale} />
         </section>
       )}
 
-      {shelves.map(({ title, status, entries, count, showProgress, empty }, i) => (
+      {shelves.map(({ status, entries, count, showProgress }, i) => (
         <section
-          key={title}
+          key={status}
           className="mt-14 motion-safe:animate-fade-up"
           style={{ animationDelay: `${150 + i * 100}ms` }}
         >
           <div className="flex items-baseline gap-4">
-            <h2 className="ornament-heading flex-1">{title}</h2>
+            <h2 className="ornament-heading flex-1">{t.profile.shelves[status].title}</h2>
             {isOwn && count > entries.length && (
               <Link href={`/library?status=${status}`} className="mb-5 shrink-0 text-sm text-ember hover:text-honey">
-                Alle {count} anzeigen →
+                {t.profile.showAll(count)}
               </Link>
             )}
           </div>
           {entries.length > 0 ? (
             <Shelf
+              locale={locale}
               books={entries.map(({ book, currentPage }) => ({
                 ...book,
                 progress: showProgress && book.pageCount ? currentPage / book.pageCount : undefined,
@@ -211,10 +198,10 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
           ) : (
             <div>
               <p className="px-3 pb-4 font-hand text-xl text-tan">
-                {empty}{" "}
+                {t.profile.shelves[status].empty}{" "}
                 {isOwn && (
                   <Link href="/search" className="text-ember hover:text-honey">
-                    Bücher entdecken →
+                    {t.common.discoverBooks}
                   </Link>
                 )}
               </p>

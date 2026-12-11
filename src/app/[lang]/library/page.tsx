@@ -6,25 +6,21 @@ import { ProgressBar } from "@/components/ProgressBar";
 import { ChallengeCard } from "@/components/ReadingHabits";
 import { Stars } from "@/components/Stars";
 import type { ReadingStatus } from "@/generated/prisma/enums";
+import { formatDate } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { getChallenge } from "@/lib/stats";
 
-export const metadata: Metadata = { title: "Meine Bibliothek" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.library.metaTitle };
+}
 
-const FILTERS: { value: ReadingStatus | "all"; label: string }[] = [
-  { value: "all", label: "Alle" },
-  { value: "READING", label: "Lese ich gerade" },
-  { value: "READ", label: "Gelesen" },
-  { value: "WANT_TO_READ", label: "Will lesen" },
-];
+const FILTERS: (ReadingStatus | "all")[] = ["all", "READING", "READ", "WANT_TO_READ"];
 
-const SORTS = [
-  { value: "updated", label: "Zuletzt geändert" },
-  { value: "title", label: "Titel" },
-  { value: "rating", label: "Bewertung" },
-] as const;
-type Sort = (typeof SORTS)[number]["value"];
+const SORTS = ["updated", "title", "rating"] as const;
+type Sort = (typeof SORTS)[number];
 
 const ORDER_BY = {
   updated: [{ updatedAt: "desc" }],
@@ -41,11 +37,10 @@ function href(status: string, sort: Sort) {
 }
 
 // ID-29: Persönliche Bibliothek ansehen und bearbeiten
-export default async function LibraryPage({ searchParams }: PageProps<"/library">) {
-  const user = await requireUser();
-  const params = await searchParams;
-  const status = FILTERS.find((f) => f.value === params.status)?.value ?? "all";
-  const sort = SORTS.find((s) => s.value === params.sort)?.value ?? "updated";
+export default async function LibraryPage({ searchParams }: PageProps<"/[lang]/library">) {
+  const [user, params, { t, locale }] = await Promise.all([requireUser(), searchParams, getI18n()]);
+  const status = FILTERS.find((value) => value === params.status) ?? "all";
+  const sort = SORTS.find((value) => value === params.sort) ?? "updated";
 
   const [entries, counts, challenge] = await Promise.all([
     prisma.libraryEntry.findMany({
@@ -73,25 +68,25 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
     <div className="mx-auto max-w-[1040px] px-4 pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4 motion-safe:animate-fade-up">
         <div>
-          <p className="font-hand text-2xl text-ember">Deine Regale</p>
+          <p className="font-hand text-2xl text-ember">{t.library.kicker}</p>
           <h1 className="font-serif text-4xl font-semibold text-cream [font-variation-settings:'SOFT'_100]">
-            Meine Bibliothek
+            {t.library.title}
           </h1>
         </div>
         <Link href={`/u/${user.username}`} className="btn-ghost">
-          Zum Profil →
+          {t.common.toProfile}
         </Link>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0">
-          <nav aria-label="Leselisten" className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => {
-              const active = f.value === status;
+          <nav aria-label={t.library.listsLabel} className="flex flex-wrap gap-2">
+            {FILTERS.map((value) => {
+              const active = value === status;
               return (
                 <Link
-                  key={f.value}
-                  href={href(f.value, sort)}
+                  key={value}
+                  href={href(value, sort)}
                   aria-current={active ? "page" : undefined}
                   className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
                     active
@@ -99,23 +94,23 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
                       : "text-sand ring-1 ring-line hover:bg-bark hover:text-cream"
                   }`}
                 >
-                  {f.label}
-                  <span className="ml-1.5 text-xs font-normal text-tan tabular-nums">{countFor(f.value)}</span>
+                  {value === "all" ? t.library.all : t.status[value]}
+                  <span className="ml-1.5 text-xs font-normal text-tan tabular-nums">{countFor(value)}</span>
                 </Link>
               );
             })}
           </nav>
 
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dusk">
-            Sortieren:
-            {SORTS.map((s) => (
+            {t.library.sortLabel}
+            {SORTS.map((value) => (
               <Link
-                key={s.value}
-                href={href(status, s.value)}
-                aria-current={s.value === sort ? "true" : undefined}
-                className={s.value === sort ? "font-semibold text-ember" : "text-tan hover:text-cream"}
+                key={value}
+                href={href(status, value)}
+                aria-current={value === sort ? "true" : undefined}
+                className={value === sort ? "font-semibold text-ember" : "text-tan hover:text-cream"}
               >
-                {s.label}
+                {t.library.sorts[value]}
               </Link>
             ))}
           </p>
@@ -123,9 +118,9 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
           {entries.length === 0 ? (
             <div className="mt-8">
               <p className="px-3 pb-4 font-hand text-xl text-tan">
-                {status === "all" ? "Deine Bibliothek ist noch leer." : "In dieser Liste steht noch kein Buch."}{" "}
+                {status === "all" ? t.library.emptyAll : t.library.emptyList}{" "}
                 <Link href="/search" className="text-ember hover:text-honey">
-                  Bücher entdecken →
+                  {t.common.discoverBooks}
                 </Link>
               </p>
               <div className="shelf-plank" aria-hidden />
@@ -139,7 +134,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
                   style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
                 >
                   <Link href={`/book/${book.olid}`} className="w-16 shrink-0 sm:w-20">
-                    <BookCover coverId={book.coverId} title={book.title} size="M" sizes="80px" />
+                    <BookCover coverId={book.coverId} title={book.title} size="M" sizes="80px" locale={locale} />
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div>
@@ -162,25 +157,24 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
                               value={entry.currentPage}
                               max={book.pageCount}
                               size="sm"
-                              label={`Lesefortschritt ${book.title}`}
+                              label={t.common.readingProgressOf(book.title)}
                             />
                             <p className="mt-1 text-xs text-ink-soft tabular-nums">
-                              Seite {entry.currentPage} von {book.pageCount} ·{" "}
+                              {t.library.pageOf(entry.currentPage, book.pageCount)} ·{" "}
                               {Math.round((entry.currentPage / book.pageCount) * 100)} %
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs text-ink-soft">Seite {entry.currentPage}</p>
+                          <p className="text-xs text-ink-soft">{t.library.page(entry.currentPage)}</p>
                         )}
                       </div>
                     )}
                     {entry.status === "READ" && (
                       <p className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-                        {entry.rating ? <Stars value={entry.rating} className="text-sm" /> : "Noch nicht bewertet"}
+                        {entry.rating ? <Stars value={entry.rating} className="text-sm" locale={locale} /> : t.common.notRated}
                         {entry.finishedAt && (
                           <span>
-                            · gelesen am{" "}
-                            {entry.finishedAt.toLocaleDateString("de-DE", { timeZone: "Europe/Istanbul" })}
+                            {t.library.readOn(formatDate(entry.finishedAt, locale, { timeZone: "Europe/Istanbul" }))}
                           </span>
                         )}
                       </p>
@@ -197,7 +191,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
         </div>
 
         <aside className="motion-safe:animate-fade-up lg:sticky lg:top-6 lg:self-start" style={{ animationDelay: "120ms" }}>
-          <ChallengeCard challenge={challenge} isOwn />
+          <ChallengeCard challenge={challenge} isOwn locale={locale} />
         </aside>
       </div>
     </div>

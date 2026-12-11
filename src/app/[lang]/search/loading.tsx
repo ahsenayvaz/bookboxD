@@ -1,5 +1,7 @@
 import { Loading } from "@/components/Loading";
+import { getI18n } from "@/i18n/server";
 
-export default function SearchLoading() {
-  return <Loading label="Suche wird geladen…" />;
+export default async function SearchLoading() {
+  const { t } = await getI18n();
+  return <Loading label={t.loading.search} />;
 }

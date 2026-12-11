@@ -1,13 +1,13 @@
 // Leseecke: eine Teyze liest im Schaukelstuhl, daneben Lampe, Tee und eine schlafende Katze.
 // Die Animationen (Schaukeln, Dampf, Umblättern, Atmen …) stehen in globals.css unter .nook
-export function ReadingNook({ className = "" }: { className?: string }) {
+export function ReadingNook({ className = "", label }: { className?: string; label: string }) {
   return (
     <svg
       viewBox="0 0 420 360"
       // overflow-visible: der Lichtschein der Lampe darf über den Rand hinaus strahlen
       className={`nook overflow-visible ${className}`}
       role="img"
-      aria-label="Eine ältere Frau liest gemütlich im Schaukelstuhl, neben ihr eine Tasse Tee und eine schlafende Katze"
+      aria-label={label}
     >
       <defs>
         <radialGradient id="nk-glow" cx="0.5" cy="0.5" r="0.5">

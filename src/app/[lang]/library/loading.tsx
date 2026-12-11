@@ -1,5 +1,7 @@
 import { Loading } from "@/components/Loading";
+import { getI18n } from "@/i18n/server";
 
-export default function LibraryLoading() {
-  return <Loading label="Bibliothek wird geladen…" />;
+export default async function LibraryLoading() {
+  const { t } = await getI18n();
+  return <Loading label={t.loading.library} />;
 }

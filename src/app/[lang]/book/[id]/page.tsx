@@ -12,22 +12,26 @@ import { StarRating } from "@/components/StarRating";
 import { Stars } from "@/components/Stars";
 import { StatusButtons } from "@/components/StatusButtons";
 import { VoteButton } from "@/components/VoteButton";
-import { countVotes, currentMonthKey, formatMonth, getUserVote } from "@/lib/community";
+import { type Dictionary, formatDate, formatMonthKey, formatNumber, type Locale } from "@/i18n";
+import { getI18n } from "@/i18n/server";
+import { countVotes, currentMonthKey, getUserVote } from "@/lib/community";
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { getBook } from "@/lib/openlibrary";
 
-export async function generateMetadata({ params }: PageProps<"/book/[id]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/book/[id]">): Promise<Metadata> {
+  const { t } = await getI18n();
   const book = await getBook((await params).id).catch(() => null);
-  if (!book) return { title: "Buch" };
+  if (!book) return { title: t.book.metaFallback };
   return {
-    title: book.authors[0] ? `${book.title} von ${book.authors[0]}` : book.title,
+    title: book.authors[0] ? t.book.metaTitle(book.title, book.authors[0]) : book.title,
     description: book.description?.slice(0, 160),
   };
 }
 
-export default async function BookPage({ params }: PageProps<"/book/[id]">) {
-  const { id } = await params;
+export default async function BookPage({ params }: PageProps<"/[lang]/book/[id]">) {
+  const [{ id }, { t, locale }] = await Promise.all([params, getI18n()]);
+  const i18n = { t, locale };
   const book = await getBook(id);
   if (!book) notFound();
 
@@ -56,6 +60,7 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
             title={book.title}
             sizes="(min-width: 768px) 220px, 176px"
             priority
+            locale={locale}
             className="shadow-[0_30px_50px_-20px_rgb(0_0_0/0.9),0_0_60px_-20px_rgb(240_160_75/0.35)]"
           />
         </div>
@@ -67,7 +72,7 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
           <p className="mt-2 text-lg text-sand">
             {book.authors.length > 0 && (
               <>
-                von <span className="font-semibold text-cream">{book.authors.join(", ")}</span>
+                {t.common.by} <span className="font-semibold text-cream">{book.authors.join(", ")}</span>
               </>
             )}
             {book.publishedYear && <span className="ml-2 font-hand text-xl text-tan">({book.publishedYear})</span>}
@@ -88,19 +93,19 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
                 </p>
               ))
             ) : (
-              <p className="font-hand text-xl text-tan">Zu diesem Buch gibt es noch keine Beschreibung.</p>
+              <p className="font-hand text-xl text-tan">{t.book.noDescription}</p>
             )}
           </div>
 
           {/* Details wie auf einer Bibliothekskarte */}
           <dl className="paper mt-10 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 p-6 text-sm">
-            <dt className="font-serif text-ink-soft italic">Seitenzahl</dt>
+            <dt className="font-serif text-ink-soft italic">{t.book.pageCount}</dt>
             <dd className="border-b border-dotted border-ink/25 text-right text-ink">
-              {book.pageCount ? `${book.pageCount} Seiten` : "–"}
+              {book.pageCount ? t.common.pages(book.pageCount) : "–"}
             </dd>
-            <dt className="font-serif text-ink-soft italic">Erstveröffentlichung</dt>
+            <dt className="font-serif text-ink-soft italic">{t.book.firstPublished}</dt>
             <dd className="border-b border-dotted border-ink/25 text-right text-ink">{book.publishedYear ?? "–"}</dd>
-            <dt className="font-serif text-ink-soft italic">Quelle</dt>
+            <dt className="font-serif text-ink-soft italic">{t.book.source}</dt>
             <dd className="border-b border-dotted border-ink/25 text-right">
               <a
                 href={`https://openlibrary.org/works/${book.olid}`}
@@ -108,7 +113,7 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
                 rel="noreferrer"
                 className="text-terracotta-deep hover:underline"
               >
-                Open Library ↗
+                {t.book.openLibrary}
               </a>
             </dd>
           </dl>
@@ -124,12 +129,12 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
           )}
 
           <Suspense fallback={null}>
-            <OwnReview olid={book.olid} />
+            <OwnReview olid={book.olid} {...i18n} />
           </Suspense>
 
-          <h2 className="ornament-heading mt-14">Rezensionen</h2>
-          <Suspense fallback={<p className="text-dusk">Rezensionen werden geladen …</p>}>
-            <Reviews olid={book.olid} />
+          <h2 className="ornament-heading mt-14">{t.book.reviews}</h2>
+          <Suspense fallback={<p className="text-dusk">{t.book.reviewsLoading}</p>}>
+            <Reviews olid={book.olid} {...i18n} />
           </Suspense>
         </section>
 
@@ -139,23 +144,23 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
         >
           <div className="paper overflow-hidden">
             <Suspense fallback={<div className="h-[92px]" />}>
-              <LibraryPanel olid={book.olid} />
+              <LibraryPanel olid={book.olid} {...i18n} />
             </Suspense>
           </div>
           <div className="rounded-xl border border-line bg-walnut/60 p-5">
-            <h2 className="font-serif text-lg font-semibold text-cream italic">Bewertungen</h2>
+            <h2 className="font-serif text-lg font-semibold text-cream italic">{t.book.ratings}</h2>
             <Suspense fallback={<div className="h-12" />}>
-              <CommunityRating olid={book.olid} />
+              <CommunityRating olid={book.olid} {...i18n} />
             </Suspense>
           </div>
           <div className="rounded-xl border border-line bg-walnut/60 p-5">
             <h2 className="font-serif text-lg font-semibold text-cream italic">
               <Link href="/buch-des-monats" className="hover:text-ember">
-                Buch des Monats
+                {t.book.bookOfTheMonth}
               </Link>
             </h2>
             <Suspense fallback={<div className="h-[92px]" />}>
-              <MonthVote olid={book.olid} title={book.title} />
+              <MonthVote olid={book.olid} title={book.title} {...i18n} />
             </Suspense>
           </div>
         </aside>
@@ -164,17 +169,17 @@ export default async function BookPage({ params }: PageProps<"/book/[id]">) {
   );
 }
 
-async function LibraryPanel({ olid }: { olid: string }) {
+type I18nProps = { t: Dictionary; locale: Locale };
+
+async function LibraryPanel({ olid, t, locale }: { olid: string } & I18nProps) {
   const user = await getCurrentUser();
   if (!user) {
     return (
       <div className="p-5 text-center">
-        <p className="font-hand text-xl text-terracotta-deep">Gefällt dir das Buch?</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-          Melde dich an, um es in dein Regal zu stellen, zu bewerten oder zu rezensieren.
-        </p>
+        <p className="font-hand text-xl text-terracotta-deep">{t.book.likeIt}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft">{t.book.loginPrompt}</p>
         <Link href="/login" className="btn-primary mt-4 w-full">
-          Anmelden
+          {t.common.login}
         </Link>
       </div>
     );
@@ -195,16 +200,16 @@ async function LibraryPanel({ olid }: { olid: string }) {
       )}
       {entry?.status === "WANT_TO_READ" && (
         <p className="border-t border-dashed border-ink/20 px-5 py-4 text-xs leading-relaxed text-ink-soft">
-          Sobald du mit dem Lesen beginnst, wähle „Lese ich“ und trag deinen Fortschritt ein.
+          {t.book.wantHint}
         </p>
       )}
       {entry?.status === "READ" && (
         <div className="border-t border-dashed border-ink/20 p-5">
-          <p className="field-label">Deine Bewertung</p>
+          <p className="field-label">{t.book.yourRating}</p>
           <StarRating olid={olid} rating={entry.rating} />
           {entry.finishedAt && (
             <p className="mt-2 text-xs text-ink-soft">
-              Fertig gelesen am {entry.finishedAt.toLocaleDateString("de-DE", { timeZone: "Europe/Istanbul" })}
+              {t.book.finishedOn(formatDate(entry.finishedAt, locale, { timeZone: "Europe/Istanbul" }))}
             </p>
           )}
         </div>
@@ -214,7 +219,7 @@ async function LibraryPanel({ olid }: { olid: string }) {
 }
 
 // ID-15: eigene Rezension (auch unveröffentlichte Entwürfe) schreiben und verwalten
-async function OwnReview({ olid }: { olid: string }) {
+async function OwnReview({ olid, t }: { olid: string } & I18nProps) {
   const user = await getCurrentUser();
   if (!user) return null;
 
@@ -226,19 +231,17 @@ async function OwnReview({ olid }: { olid: string }) {
 
   return (
     <section className="mt-14">
-      <h2 className="ornament-heading">Deine Rezension</h2>
+      <h2 className="ornament-heading">{t.book.yourReview}</h2>
       {review || entry?.status === "READ" ? (
         <ReviewForm olid={olid} review={review && { body: review.body, published: review.published, updatedAt: review.updatedAt }} />
       ) : (
-        <p className="font-hand text-xl text-tan">
-          Markiere das Buch als „Gelesen“, um es zu bewerten und zu rezensieren.
-        </p>
+        <p className="font-hand text-xl text-tan">{t.book.markReadToReview}</p>
       )}
     </section>
   );
 }
 
-async function CommunityRating({ olid }: { olid: string }) {
+async function CommunityRating({ olid, t, locale }: { olid: string } & I18nProps) {
   // Live-Daten aus der Datenbank → erst zur Anfragezeit rendern, nicht prerendern
   await connection();
   const [ratings, readers] = await Promise.all([
@@ -256,22 +259,22 @@ async function CommunityRating({ olid }: { olid: string }) {
       {average ? (
         <div className="flex items-baseline gap-3">
           <span className="font-serif text-4xl font-semibold text-cream">
-            {average.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            {formatNumber(average, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           </span>
-          <Stars value={average} className="text-lg" />
+          <Stars value={average} className="text-lg" locale={locale} />
         </div>
       ) : (
-        <p className="text-sm text-tan">Noch hat niemand dieses Buch bewertet.</p>
+        <p className="text-sm text-tan">{t.book.noRatings}</p>
       )}
       <p className="mt-2 text-xs text-dusk">
-        {ratings._count.rating} {ratings._count.rating === 1 ? "Bewertung" : "Bewertungen"} · {readers}× gelesen
+        {t.book.ratingsSummary(ratings._count.rating, readers)}
       </p>
     </div>
   );
 }
 
 // ID-27: Stimme für das Buch des Monats
-async function MonthVote({ olid, title }: { olid: string; title: string }) {
+async function MonthVote({ olid, title, t, locale }: { olid: string; title: string } & I18nProps) {
   // Monat und Stimmen hängen von der Anfragezeit ab
   await connection();
   const month = currentMonthKey();
@@ -281,7 +284,7 @@ async function MonthVote({ olid, title }: { olid: string; title: string }) {
   return (
     <div className="mt-3">
       <p className="text-xs text-dusk">
-        {votes} {votes === 1 ? "Stimme" : "Stimmen"} im {formatMonth(month)}
+        {t.book.votesIn(votes, formatMonthKey(month, locale))}
       </p>
       {user ? (
         <div className="mt-3">
@@ -290,16 +293,16 @@ async function MonthVote({ olid, title }: { olid: string; title: string }) {
       ) : (
         <p className="mt-3 text-sm text-tan">
           <Link href="/login" className="font-semibold text-ember hover:text-honey">
-            Melde dich an
+            {t.book.loginLink}
           </Link>
-          , um für dein Buch des Monats zu stimmen.
+          {t.book.loginToVote}
         </p>
       )}
     </div>
   );
 }
 
-async function Reviews({ olid }: { olid: string }) {
+async function Reviews({ olid, t, locale }: { olid: string } & I18nProps) {
   await connection();
   const reviews = await prisma.review.findMany({
     where: { book: { olid }, published: true },
@@ -321,9 +324,7 @@ async function Reviews({ olid }: { olid: string }) {
 
   if (reviews.length === 0) {
     return (
-      <p className="font-hand text-xl text-tan">
-        Noch keine Rezensionen – vielleicht schreibst du ja die erste?
-      </p>
+      <p className="font-hand text-xl text-tan">{t.book.noReviews}</p>
     );
   }
 
@@ -341,8 +342,8 @@ async function Reviews({ olid }: { olid: string }) {
                 <Link href={`/u/${user.username}`} className="font-semibold text-ink hover:text-terracotta-deep">
                   {user.username}
                 </Link>
-                {rating && <Stars value={rating} className="ml-2 text-xs" />}
-                <span className="ml-2">{createdAt.toLocaleDateString("de-DE")}</span>
+                {rating && <Stars value={rating} className="ml-2 text-xs" locale={locale} />}
+                <span className="ml-2">{formatDate(createdAt, locale)}</span>
               </p>
               <p className="mt-2 font-serif leading-relaxed whitespace-pre-line text-ink">{body}</p>
             </div>

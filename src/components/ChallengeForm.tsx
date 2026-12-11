@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { removeChallenge, setChallengeGoal } from "@/actions/challenge";
+import { useI18n } from "@/i18n/client";
 import type { FormState } from "@/lib/validation";
 import { FieldError, FormAlert } from "./FormMessages";
 import { SubmitButton } from "./SubmitButton";
@@ -15,16 +16,17 @@ export function ChallengeForm({ year, goal }: { year: number; goal: number | nul
     return result;
   }, undefined);
   const errors = state?.fieldErrors;
+  const { t } = useI18n();
 
   if (!open) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setOpen(true)} className="btn-ghost-ink px-3.5 py-1.5 text-xs">
-          Ziel ändern
+          {t.challenge.change}
         </button>
         <form action={removeChallenge}>
           <SubmitButton pendingText="…" className="btn-ghost-ink px-3.5 py-1.5 text-xs">
-            Ziel entfernen
+            {t.challenge.remove}
           </SubmitButton>
         </form>
         {state?.success && <span className="text-xs text-[#4c5a26]">{state.success}</span>}
@@ -38,7 +40,7 @@ export function ChallengeForm({ year, goal }: { year: number; goal: number | nul
       <div className="flex items-end gap-2">
         <div className="flex-1">
           <label htmlFor="challenge-goal" className="field-label">
-            Wie viele Bücher willst du {year} lesen?
+            {t.challenge.question(year)}
           </label>
           <input
             id="challenge-goal"
@@ -48,7 +50,7 @@ export function ChallengeForm({ year, goal }: { year: number; goal: number | nul
             min={1}
             max={500}
             required
-            placeholder="z. B. 12"
+            placeholder={t.challenge.placeholder}
             defaultValue={state?.values?.goal ?? goal ?? ""}
             aria-invalid={!!errors?.goal}
             aria-describedby="challenge-goal-error"
@@ -57,11 +59,11 @@ export function ChallengeForm({ year, goal }: { year: number; goal: number | nul
         </div>
         {goal !== null && (
           <button type="button" onClick={() => setOpen(false)} className="btn-ghost-ink shrink-0 px-4 py-2">
-            Abbrechen
+            {t.common.cancel}
           </button>
         )}
         <SubmitButton pendingText="…" className="btn-primary shrink-0 px-4 py-2">
-          {goal === null ? "Ziel setzen" : "Speichern"}
+          {goal === null ? t.challenge.set : t.common.save}
         </SubmitButton>
       </div>
       <FieldError id="challenge-goal-error" errors={errors?.goal} />
