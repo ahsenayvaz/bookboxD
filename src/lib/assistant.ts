@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { ReadingStatus } from "@/generated/prisma/enums";
+import { de } from "@/i18n/de";
 import { prisma } from "./db";
 import { today } from "./stats";
 
@@ -31,16 +32,9 @@ export type LibraryContextEntry = {
   book: { title: string; authors: string[] };
 };
 
-export const ASSISTANT_ERRORS = {
-  unavailable: "Der Assistent ist derzeit nicht verfügbar.",
-  refusal:
-    "Dazu kann ich leider nichts sagen. Stell mir gern eine andere Frage zu Büchern oder zu deinen nächsten Leseideen.",
-  auth: "Der Assistent ist derzeit nicht verfügbar. Bitte versuche es später noch einmal.",
-  busy: "Der Assistent ist gerade sehr gefragt. Bitte versuche es in ein paar Minuten noch einmal.",
-  connection: "Der Assistent ist gerade nicht erreichbar. Bitte prüfe deine Verbindung und versuche es erneut.",
-  generic: "Bei der Antwort ist etwas schiefgelaufen. Bitte versuche es noch einmal.",
-  empty: "Der Assistent hat keine Antwort geliefert. Bitte formuliere deine Frage anders.",
-} as const;
+/** Fehlermeldungen (Deutsch); die Server Action reicht die Fassung in der Sprache der Anfrage durch (ID-25) */
+export const ASSISTANT_ERRORS = de.assistant.errors;
+export type AssistantErrors = typeof ASSISTANT_ERRORS;
 
 // Bewusst stabil (keine Nutzerdaten, kein Datum), damit der Prompt-Cache greift
 const SYSTEM_PROMPT = `Du bist der Buchassistent von BookBoxD, einer App, in der Menschen ihre Bücher verwalten, ihren Lesefortschritt festhalten und Bücher bewerten.
@@ -132,38 +126,42 @@ export function buildRequest(history: ChatTurn[], libraryContext: string) {
   } satisfies Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 }
 
-function errorMessage(error: unknown) {
+function errorMessage(error: unknown, errors: AssistantErrors) {
   // Spezifischste Klassen zuerst; Details landen nur im Server-Log
-  if (error instanceof Anthropic.AuthenticationError) return ASSISTANT_ERRORS.auth;
-  if (error instanceof Anthropic.RateLimitError) return ASSISTANT_ERRORS.busy;
-  if (error instanceof Anthropic.APIConnectionError) return ASSISTANT_ERRORS.connection;
-  if (error instanceof Anthropic.APIError) return ASSISTANT_ERRORS.generic;
-  return ASSISTANT_ERRORS.generic;
+  if (error instanceof Anthropic.AuthenticationError) return errors.auth;
+  if (error instanceof Anthropic.RateLimitError) return errors.busy;
+  if (error instanceof Anthropic.APIConnectionError) return errors.connection;
+  if (error instanceof Anthropic.APIError) return errors.generic;
+  return errors.generic;
 }
 
-export async function generateAnswer(history: ChatTurn[], libraryContext: string): Promise<AssistantResult> {
-  if (!isAssistantAvailable()) return { ok: false, error: ASSISTANT_ERRORS.unavailable };
+export async function generateAnswer(
+  history: ChatTurn[],
+  libraryContext: string,
+  errors: AssistantErrors = ASSISTANT_ERRORS,
+): Promise<AssistantResult> {
+  if (!isAssistantAvailable()) return { ok: false, error: errors.unavailable };
 
   const params = buildRequest(history, libraryContext);
-  if (params.messages.length === 0) return { ok: false, error: ASSISTANT_ERRORS.empty };
+  if (params.messages.length === 0) return { ok: false, error: errors.empty };
 
   try {
     const response = await getClient().beta.messages.create(params, { timeout: REQUEST_TIMEOUT_MS });
 
     // Ablehnung immer vor dem Lesen des Inhalts prüfen
-    if (response.stop_reason === "refusal") return { ok: false, error: ASSISTANT_ERRORS.refusal, refused: true };
+    if (response.stop_reason === "refusal") return { ok: false, error: errors.refusal, refused: true };
 
     const answer = response.content
       .map((block) => (block.type === "text" ? block.text : ""))
       .join("")
       .trim();
-    if (!answer) return { ok: false, error: ASSISTANT_ERRORS.empty };
+    if (!answer) return { ok: false, error: errors.empty };
 
     return { ok: true, answer: response.stop_reason === "max_tokens" ? `${answer} …` : answer };
   } catch (error) {
     const status = error instanceof Anthropic.APIError ? error.status : undefined;
     console.error("[assistent] Anfrage fehlgeschlagen", error instanceof Error ? error.name : "unbekannt", status);
-    return { ok: false, error: errorMessage(error) };
+    return { ok: false, error: errorMessage(error, errors) };
   }
 }
 

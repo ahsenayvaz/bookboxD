@@ -2,22 +2,22 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import type { Dictionary } from "@/i18n";
+import { getActionI18n } from "@/i18n/action";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { currentYear } from "@/lib/stats";
 import type { FormState } from "@/lib/validation";
 
-const goalSchema = z.coerce
-  .number({ error: "Bitte gib eine Zahl ein." })
-  .int("Bitte gib eine ganze Zahl ein.")
-  .min(1, "Dein Ziel sollte mindestens ein Buch sein.")
-  .max(500, "Höchstens 500 Bücher pro Jahr.");
+const goalSchema = (m: Dictionary["actions"]) =>
+  z.coerce.number({ error: m.goalNumber }).int(m.goalInteger).min(1, m.goalMin).max(500, m.goalMax);
 
 // ID-22: Persönliches Leseziel (Anzahl Bücher) für das laufende Jahr festlegen oder ändern
 export async function setChallengeGoal(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const raw = String(formData.get("goal") ?? "").trim();
-  const parsed = goalSchema.safeParse(raw === "" ? undefined : raw);
+  const { t } = await getActionI18n();
+  const parsed = goalSchema(t.actions).safeParse(raw === "" ? undefined : raw);
   if (!parsed.success) {
     return { fieldErrors: { goal: [parsed.error.issues[0].message] }, values: { goal: raw } };
   }
@@ -30,7 +30,7 @@ export async function setChallengeGoal(_prev: FormState, formData: FormData): Pr
   });
 
   refresh();
-  return { success: "Leseziel gespeichert.", values: { goal: String(parsed.data) } };
+  return { success: t.actions.goalSaved, values: { goal: String(parsed.data) } };
 }
 
 export async function removeChallenge() {

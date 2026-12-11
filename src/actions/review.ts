@@ -2,24 +2,24 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import type { Dictionary } from "@/i18n";
+import { getActionI18n } from "@/i18n/action";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { type FormState, REVIEW_MAX_LENGTH } from "@/lib/validation";
 
-const reviewSchema = z.object({
-  body: z
-    .string()
-    .trim()
-    .min(1, "Die Rezension darf nicht leer sein.")
-    .max(REVIEW_MAX_LENGTH, `Höchstens ${REVIEW_MAX_LENGTH.toLocaleString("de-DE")} Zeichen.`),
-  published: z.boolean(),
-});
+const reviewSchema = (m: Dictionary["actions"]) =>
+  z.object({
+    body: z.string().trim().min(1, m.reviewEmpty).max(REVIEW_MAX_LENGTH, m.reviewMax(REVIEW_MAX_LENGTH)),
+    published: z.boolean(),
+  });
 
 // ID-15: Rezension verfassen oder bearbeiten; „published = false“ speichert sie als privaten Entwurf
 export async function saveReview(olid: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
+  const { t } = await getActionI18n();
   const values = { body: String(formData.get("body") ?? "") };
-  const parsed = reviewSchema.safeParse({ body: values.body, published: formData.get("published") === "on" });
+  const parsed = reviewSchema(t.actions).safeParse({ body: values.body, published: formData.get("published") === "on" });
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
@@ -37,7 +37,7 @@ export async function saveReview(olid: string, _prev: FormState, formData: FormD
 
   // UC-04: Neue Rezensionen nur für gelesene Bücher; bestehende bleiben bearbeitbar
   if (!entry || (entry.status !== "READ" && !existing)) {
-    return { error: "Markiere das Buch zuerst als „Gelesen“, um es zu rezensieren.", values };
+    return { error: t.actions.reviewMarkRead, values };
   }
 
   const { body, published } = parsed.data;
@@ -49,7 +49,7 @@ export async function saveReview(olid: string, _prev: FormState, formData: FormD
 
   refresh();
   return {
-    success: published ? "Rezension veröffentlicht." : "Entwurf gespeichert – nur du kannst ihn sehen.",
+    success: published ? t.actions.reviewPublished : t.actions.reviewDraft,
     values: { body },
   };
 }

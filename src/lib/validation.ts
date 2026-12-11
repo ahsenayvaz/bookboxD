@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { de, type Dictionary } from "@/i18n/de";
 
 // Gemeinsamer Rückgabetyp der Formular-Actions (für useActionState)
 export type FormState =
@@ -10,17 +11,22 @@ export type FormState =
     }
   | undefined;
 
-export const usernameSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9_]{3,20}$/, "3–20 Zeichen: Buchstaben, Zahlen und Unterstriche.");
+type Messages = Dictionary["validation"];
 
-export const passwordSchema = z
-  .string()
-  .min(8, "Das Passwort muss mindestens 8 Zeichen lang sein.")
-  .max(72, "Das Passwort darf höchstens 72 Zeichen lang sein.");
+// ID-25: Schemas mit Meldungen in der Sprache der Anfrage. Die Konstanten darunter sind die deutsche Fassung.
+export const makeUsernameSchema = (m: Messages) =>
+  z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{3,20}$/, m.username);
 
-export const bioSchema = z.string().trim().max(300, "Höchstens 300 Zeichen.");
+export const makePasswordSchema = (m: Messages) => z.string().min(8, m.passwordMin).max(72, m.passwordMax);
+
+export const makeBioSchema = (m: Messages) => z.string().trim().max(300, m.bioMax);
+
+export const usernameSchema = makeUsernameSchema(de.validation);
+export const passwordSchema = makePasswordSchema(de.validation);
+export const bioSchema = makeBioSchema(de.validation);
 
 export const REVIEW_MAX_LENGTH = 5000;

@@ -1,9 +1,10 @@
 "use server";
 
 import { z } from "zod";
+import type { Dictionary } from "@/i18n";
+import { getActionI18n } from "@/i18n/action";
 import {
   ASSISTANT_DAILY_LIMIT,
-  ASSISTANT_ERRORS,
   ASSISTANT_MAX_MESSAGE_LENGTH,
   consumeQuota,
   generateAnswer,
@@ -22,52 +23,51 @@ export type AssistantReply = {
 };
 
 // Der Verlauf lebt nur im Browser und wird bei jeder Frage mitgeschickt – daher streng prüfen
-const historySchema = z
-  .array(
-    z.discriminatedUnion("role", [
-      z.object({
-        role: z.literal("user"),
-        content: z
-          .string()
-          .trim()
-          .min(1, "Bitte gib eine Frage ein.")
-          .max(
-            ASSISTANT_MAX_MESSAGE_LENGTH,
-            `Deine Frage darf höchstens ${ASSISTANT_MAX_MESSAGE_LENGTH.toLocaleString("de-DE")} Zeichen lang sein.`,
-          ),
-      }),
-      z.object({ role: z.literal("assistant"), content: z.string().max(12000) }),
-    ]),
-  )
-  .min(1, "Bitte gib eine Frage ein.")
-  .max(40)
-  .refine((turns) => turns.at(-1)?.role === "user", "Bitte gib eine Frage ein.");
+const historySchema = (m: Dictionary["assistant"]) =>
+  z
+    .array(
+      z.discriminatedUnion("role", [
+        z.object({
+          role: z.literal("user"),
+          content: z
+            .string()
+            .trim()
+            .min(1, m.emptyQuestion)
+            .max(ASSISTANT_MAX_MESSAGE_LENGTH, m.tooLong(ASSISTANT_MAX_MESSAGE_LENGTH)),
+        }),
+        z.object({ role: z.literal("assistant"), content: z.string().max(12000) }),
+      ]),
+    )
+    .min(1, m.emptyQuestion)
+    .max(40)
+    .refine((turns) => turns.at(-1)?.role === "user", m.emptyQuestion);
 
 // ID-31: Frage an den KI-Assistenten stellen. Chats werden nicht gespeichert.
 export async function askAssistant(history: unknown): Promise<AssistantReply> {
+  const { t } = await getActionI18n();
   const user = await getCurrentUser();
-  if (!user) return { error: "Bitte melde dich an, um den Assistenten zu nutzen." };
+  if (!user) return { error: t.assistant.loginRequired };
 
-  if (!isAssistantAvailable()) return { error: ASSISTANT_ERRORS.unavailable };
+  if (!isAssistantAvailable()) return { error: t.assistant.errors.unavailable };
 
-  const parsed = historySchema.safeParse(history);
+  const parsed = historySchema(t.assistant).safeParse(history);
   if (!parsed.success) {
     // Fehler zur letzten Frage bevorzugen (z. B. zu lang), sonst allgemeiner Hinweis
     const issue = parsed.error.issues.find((i) => i.path.at(-1) === "content") ?? parsed.error.issues[0];
-    const known = issue.message.startsWith("Bitte") || issue.message.startsWith("Deine Frage");
-    return { error: known ? issue.message : "Die Anfrage ist ungültig. Bitte lade die Seite neu." };
+    const known = [t.assistant.emptyQuestion, t.assistant.tooLong(ASSISTANT_MAX_MESSAGE_LENGTH)].includes(issue.message);
+    return { error: known ? issue.message : t.assistant.invalidRequest };
   }
 
   const used = await consumeQuota(user.id);
   if (used > ASSISTANT_DAILY_LIMIT) {
     return {
-      error: `Du hast heute bereits alle ${ASSISTANT_DAILY_LIMIT} Fragen gestellt. Morgen geht es weiter!`,
+      error: t.assistant.limitReached(ASSISTANT_DAILY_LIMIT),
       remaining: 0,
     };
   }
 
   const libraryContext = await loadLibraryContext(user.id);
-  const result = await generateAnswer(parsed.data, libraryContext);
+  const result = await generateAnswer(parsed.data, libraryContext, t.assistant.errors);
   if (!result.ok) {
     if (result.refused) return { error: result.error, remaining: remainingFrom(used) };
     // Technischer Fehler ohne Antwort: Anfrage nicht anrechnen
