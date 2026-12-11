@@ -2,8 +2,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import PrivacyPage from "@/app/datenschutz/page";
-import KvkkPage from "@/app/kvkk/page";
+import PrivacyPage from "@/app/[lang]/datenschutz/page";
+import KvkkPage from "@/app/[lang]/kvkk/page";
 
 afterEach(() => cleanup());
 
