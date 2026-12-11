@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BlindDate } from "@/components/BlindDate";
 import { SwipeDeck } from "@/components/SwipeDeck";
@@ -14,6 +15,15 @@ export default function DiscoverPage() {
       <div className="motion-safe:animate-fade-up">
         <p className="font-hand text-2xl text-ember">Lust auf etwas Neues?</p>
         <h1 className="font-serif text-4xl font-semibold text-cream [font-variation-settings:'SOFT'_100]">Entdecken</h1>
+        {/* Gemeinschaftslisten sind auf kleinen Bildschirmen nicht in der Kopfzeile – hier erreichbar */}
+        <nav aria-label="Weitere Listen" className="mt-4 flex flex-wrap gap-3 text-sm">
+          <Link href="/top" className="btn-ghost">
+            Top 10 der Community
+          </Link>
+          <Link href="/buch-des-monats" className="btn-ghost">
+            Buch des Monats
+          </Link>
+        </nav>
       </div>
 
       <Suspense fallback={<DiscoverSkeleton />}>

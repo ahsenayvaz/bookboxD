@@ -20,6 +20,15 @@ export function Header() {
           <Link href="/search" className={`hidden sm:block ${navLink}`}>
             Bücher
           </Link>
+          <Link href="/entdecken" className={`hidden sm:block ${navLink}`}>
+            Entdecken
+          </Link>
+          <Link href="/top" className={`hidden lg:block ${navLink}`}>
+            Top 10
+          </Link>
+          <Link href="/buch-des-monats" className={`hidden lg:block ${navLink}`}>
+            Buch des Monats
+          </Link>
           <SearchBox />
           <Link href="/search" aria-label="Bücher suchen" className="text-sand hover:text-cream sm:hidden">
             <SearchIcon className="h-[18px] w-[18px]" />
@@ -73,6 +82,9 @@ async function UserNav() {
         <p className="px-3 pt-1.5 pb-2 font-hand text-lg leading-none text-ink-soft">Hallo, {user.username}!</p>
         <MenuLink href={`/u/${user.username}`}>Mein Profil</MenuLink>
         <MenuLink href="/library">Meine Bibliothek</MenuLink>
+        <MenuLink href="/leser">Lesegemeinschaft</MenuLink>
+        <MenuLink href="/assistent">KI-Assistent</MenuLink>
+        <MenuLink href="/entdecken">Entdecken</MenuLink>
         <MenuLink href="/settings">Einstellungen</MenuLink>
         <div className="mx-2 my-1 border-t border-dashed border-ink/20" />
         <form action={logout}>
