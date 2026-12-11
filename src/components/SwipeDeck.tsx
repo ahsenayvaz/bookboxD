@@ -279,7 +279,7 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
             key={message.id}
             className={`rounded-full px-4 py-1.5 text-sm font-semibold motion-safe:animate-fade-up ${
               message.tone === "added"
-                ? "bg-moss/20 text-[#c8d39a]"
+                ? "bg-moss/20 text-[#c8d39a] light:text-[#4a5723]"
                 : message.tone === "error"
                   ? "bg-[#8f2f1c]/25 text-error"
                   : "bg-bark text-sand"

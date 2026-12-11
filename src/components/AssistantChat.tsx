@@ -116,7 +116,7 @@ export function AssistantChat({ initialRemaining, dailyLimit, maxLength }: Props
         {messages.map((message, index) =>
           message.role === "user" ? (
             <div key={index} className="flex justify-end">
-              <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-terracotta/90 px-4 py-2.5 text-sm whitespace-pre-line text-cream">
+              <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-terracotta-deep px-4 py-2.5 text-sm whitespace-pre-line text-on-accent">
                 <span className="sr-only">Du: </span>
                 {message.content}
               </p>
