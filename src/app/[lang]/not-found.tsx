@@ -1,15 +1,18 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getI18n();
+
   return (
     <div className="mx-auto max-w-lg px-4 py-24 text-center motion-safe:animate-fade-up">
-      <p className="font-hand text-3xl text-ember">Hoppla …</p>
+      <p className="font-hand text-3xl text-ember">{t.notFound.kicker}</p>
       <h1 className="mt-1 font-serif text-4xl font-semibold text-cream [font-variation-settings:'SOFT'_100]">
-        Diese Seite ist wohl aus dem Buch gefallen.
+        {t.notFound.title}
       </h1>
-      <p className="mt-4 text-sand">Vielleicht wurde sie verschoben – oder es hat sie nie gegeben.</p>
+      <p className="mt-4 text-sand">{t.notFound.text}</p>
       <Link href="/" className="btn-primary mt-8">
-        Zurück zur Leseecke
+        {t.notFound.back}
       </Link>
     </div>
   );

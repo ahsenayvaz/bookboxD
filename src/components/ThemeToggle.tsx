@@ -1,13 +1,15 @@
 "use client";
 
-import { nextTheme, THEME_LABELS, type Theme } from "@/lib/theme";
+import { useI18n } from "@/i18n/client";
+import { nextTheme, type Theme } from "@/lib/theme";
 import { setTheme, useTheme } from "@/lib/theme-client";
 
 // Kleiner Umschalter im Header: Dunkel → Hell → System. Das Symbol zeigt die aktuelle Wahl.
 export function ThemeToggle() {
   const theme = useTheme();
+  const { t } = useI18n();
   const next = nextTheme(theme);
-  const label = `Farbschema: ${THEME_LABELS[theme]}. Wechseln zu ${THEME_LABELS[next]}`;
+  const label = t.theme.toggle(t.theme.labels[theme], t.theme.labels[next]);
 
   return (
     <button
