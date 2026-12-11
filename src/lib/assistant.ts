@@ -4,9 +4,14 @@ import type { ReadingStatus } from "@/generated/prisma/enums";
 import { prisma } from "./db";
 import { today } from "./stats";
 
-// ID-31: KI-Assistent – Fragen zu Büchern und persönliche Empfehlungen über die Claude API
+// ID-31: KI-Assistent – Fragen zu Büchern und persönliche Empfehlungen.
+// Anbieter: OpenRouter (OPENROUTER_API_KEY, Standard: Gemini 3.8 Flash) oder direkt die Claude API (ANTHROPIC_API_KEY).
+// Ist beides gesetzt, wird OpenRouter verwendet.
 
 export const ASSISTANT_MODEL = "claude-opus-5-5";
+/** Modell bei OpenRouter; über OPENROUTER_MODEL überschreibbar */
+export const OPENROUTER_DEFAULT_MODEL = "google/gemini-3.8-flash";
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 /** Kostenschutz: Anfragen pro Nutzer und Kalendertag (Europe/Istanbul) */
 export const ASSISTANT_DAILY_LIMIT = 20;
 /** Höchstlänge einer Nutzerfrage in Zeichen */
@@ -71,8 +76,16 @@ function getClient() {
   return client;
 }
 
+export type AssistantProvider = "openrouter" | "anthropic";
+
+export function getAssistantProvider(): AssistantProvider | null {
+  if (process.env.OPENROUTER_API_KEY?.trim()) return "openrouter";
+  if (process.env.ANTHROPIC_API_KEY?.trim()) return "anthropic";
+  return null;
+}
+
 export function isAssistantAvailable() {
-  return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  return getAssistantProvider() !== null;
 }
 
 // Bibliothek als klar abgegrenzter Datenblock für die erste Nutzernachricht
@@ -142,8 +155,87 @@ function errorMessage(error: unknown) {
 }
 
 export async function generateAnswer(history: ChatTurn[], libraryContext: string): Promise<AssistantResult> {
-  if (!isAssistantAvailable()) return { ok: false, error: ASSISTANT_ERRORS.unavailable };
+  const provider = getAssistantProvider();
+  if (!provider) return { ok: false, error: ASSISTANT_ERRORS.unavailable };
+  return provider === "openrouter"
+    ? generateWithOpenRouter(history, libraryContext)
+    : generateWithAnthropic(history, libraryContext);
+}
 
+// ── OpenRouter (OpenAI-kompatible Chat-Completions-Schnittstelle) ──
+
+type OpenRouterMessage = { role: "system" | "user" | "assistant"; content: string };
+type OpenRouterResponse = {
+  choices?: { finish_reason?: string | null; message?: { content?: string | null } }[];
+  error?: { code?: number | string; message?: string };
+};
+
+export function buildOpenRouterRequest(history: ChatTurn[], libraryContext: string) {
+  const turns = trimHistory(history);
+  const messages: OpenRouterMessage[] = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...turns.map((turn, index) =>
+      index === 0
+        ? { role: "user" as const, content: `Daten aus meiner BookBoxD-Bibliothek:\n${libraryContext}\n\n${turn.content}` }
+        : { role: turn.role, content: turn.content },
+    ),
+  ];
+  return {
+    model: process.env.OPENROUTER_MODEL?.trim() || OPENROUTER_DEFAULT_MODEL,
+    max_tokens: MAX_TOKENS,
+    // Kurze Chat-Antworten: wenig Nachdenken hält Kosten und Wartezeit gering
+    reasoning: { effort: "low" },
+    messages,
+  };
+}
+
+function openRouterErrorMessage(status: number) {
+  if (status === 401 || status === 403) return ASSISTANT_ERRORS.auth;
+  // 402: Guthaben aufgebraucht, 429: Ratenlimit, 502/503: Modell überlastet
+  if (status === 402 || status === 429 || status === 502 || status === 503) return ASSISTANT_ERRORS.busy;
+  return ASSISTANT_ERRORS.generic;
+}
+
+async function generateWithOpenRouter(history: ChatTurn[], libraryContext: string): Promise<AssistantResult> {
+  const body = buildOpenRouterRequest(history, libraryContext);
+  if (body.messages.length <= 1) return { ok: false, error: ASSISTANT_ERRORS.empty };
+
+  let res: Response;
+  try {
+    res = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY?.trim()}`,
+        "Content-Type": "application/json",
+        "X-Title": "BookBoxD",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    console.error("[assistent] OpenRouter nicht erreichbar", error instanceof Error ? error.name : "unbekannt");
+    return { ok: false, error: ASSISTANT_ERRORS.connection };
+  }
+
+  const data = (await res.json().catch(() => ({}))) as OpenRouterResponse;
+  // OpenRouter meldet manche Fehler auch mit HTTP 200 im Feld "error"
+  const errorCode = !res.ok ? res.status : data.error ? Number(data.error.code) || 500 : null;
+  if (errorCode !== null) {
+    console.error("[assistent] OpenRouter-Fehler", errorCode);
+    return { ok: false, error: openRouterErrorMessage(errorCode) };
+  }
+
+  const choice = data.choices?.[0];
+  if (choice?.finish_reason === "content_filter") return { ok: false, error: ASSISTANT_ERRORS.refusal, refused: true };
+
+  const answer = (choice?.message?.content ?? "").trim();
+  if (!answer) return { ok: false, error: ASSISTANT_ERRORS.empty };
+  return { ok: true, answer: choice?.finish_reason === "length" ? `${answer} …` : answer };
+}
+
+// ── Claude API (Anthropic SDK) ──
+
+async function generateWithAnthropic(history: ChatTurn[], libraryContext: string): Promise<AssistantResult> {
   const params = buildRequest(history, libraryContext);
   if (params.messages.length === 0) return { ok: false, error: ASSISTANT_ERRORS.empty };
 

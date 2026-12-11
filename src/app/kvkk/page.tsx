@@ -83,8 +83,9 @@ export default function KvkkPage() {
           şifreniz, kullanıcı adınız ve profil bilgileriniz aktarılmaz.
         </li>
         <li>
-          <strong>Alıcı:</strong> Claude dil modelinin sağlayıcısı Anthropic PBC, 548 Market Street, PMB 90375, San
-          Francisco, CA 94104, ABD.
+          <strong>Alıcı:</strong> isteği dil modeline ileten OpenRouter, Inc. (ABD) ve Gemini dil modelinin
+          sağlayıcısı Google LLC (ABD). Asistan doğrudan Claude API üzerinden çalıştırılırsa alıcı Anthropic PBC, 548
+          Market Street, PMB 90375, San Francisco, CA 94104, ABD’dir.
         </li>
         <li>
           <strong>Yurt dışına aktarım:</strong> Veriler ABD’ye aktarılır. Bu aktarım, KVKK md. 9 kapsamında açık

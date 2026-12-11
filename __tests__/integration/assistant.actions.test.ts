@@ -41,6 +41,7 @@ function answer(text: string, stop_reason = "end_turn") {
 describe("KI-Assistent-Action (ID-31)", () => {
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+    vi.stubEnv("OPENROUTER_API_KEY", "");
     vi.spyOn(console, "error").mockImplementation(() => {});
     getCurrentUserMock.mockResolvedValue({ id: "user_1", username: "leser_1", email: "leser@example.com" });
     prismaMock.libraryEntry.findMany.mockResolvedValue([
@@ -115,6 +116,7 @@ describe("KI-Assistent-Action (ID-31)", () => {
 
   it("meldet ohne API-Schlüssel, dass der Assistent nicht verfügbar ist", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("OPENROUTER_API_KEY", "");
 
     expect(await askAssistant(ask("Hallo"))).toEqual({ error: ASSISTANT_ERRORS.unavailable });
     expect(prismaMock.assistantUsage.upsert).not.toHaveBeenCalled();

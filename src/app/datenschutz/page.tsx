@@ -85,7 +85,8 @@ export default function PrivacyPage() {
           aufbaut.
         </li>
         <li>
-          <strong>Anthropic</strong> (USA): nur wenn du den optionalen KI-Assistenten nutzt – Details in Abschnitt 7.
+          <strong>OpenRouter und Google</strong> (USA): nur wenn du den optionalen KI-Assistenten nutzt – Details in
+          Abschnitt 7.
         </li>
         <li>
           <strong>Schriftarten</strong> werden lokal ausgeliefert; es findet keine Verbindung zu Google Fonts statt.
@@ -105,8 +106,9 @@ export default function PrivacyPage() {
           Passwort, Benutzername und Profildaten werden nicht übermittelt.
         </li>
         <li>
-          <strong>Empfänger:</strong> Anthropic PBC, 548 Market Street, PMB 90375, San Francisco, CA 94104, USA, als
-          Anbieter des Sprachmodells Claude.
+          <strong>Empfänger:</strong> OpenRouter, Inc. (USA), die die Anfrage an das Sprachmodell weiterleitet, und
+          Google LLC (USA) als Anbieter des Sprachmodells Gemini. Wird der Assistent stattdessen direkt über die Claude
+          API betrieben, ist Empfänger Anthropic PBC, 548 Market Street, PMB 90375, San Francisco, CA 94104, USA.
         </li>
         <li>
           <strong>Drittlandübermittlung:</strong> Die Daten werden in die USA übermittelt, wo kein mit der EU
@@ -121,8 +123,8 @@ export default function PrivacyPage() {
         <li>
           <strong>Speicherung:</strong> BookBoxD speichert deine Unterhaltungen nicht; sie existieren nur in deinem
           Browser-Tab und sind nach dem Neuladen weg. Wir zählen lediglich, wie viele Fragen du pro Tag stellst
-          (Tageskontingent). Anthropic kann Anfragen nach eigenen Richtlinien zeitlich begrenzt speichern, nutzt sie
-          aber nicht zum Training seiner Modelle.
+          (Tageskontingent). Die genannten Anbieter können Anfragen nach ihren eigenen Richtlinien zeitlich begrenzt
+          speichern.
         </li>
       </ul>
       <p>Die Antworten werden automatisch von einer KI erzeugt und können fehlerhaft sein.</p>

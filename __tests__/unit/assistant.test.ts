@@ -34,13 +34,16 @@ import {
   ASSISTANT_DAILY_LIMIT,
   ASSISTANT_ERRORS,
   ASSISTANT_MAX_HISTORY,
+  buildOpenRouterRequest,
   buildRequest,
   consumeQuota,
   formatLibraryContext,
   generateAnswer,
+  getAssistantProvider,
   getRemainingRequests,
   isAssistantAvailable,
   loadLibraryContext,
+  OPENROUTER_DEFAULT_MODEL,
   releaseQuota,
   trimHistory,
   type ChatTurn,
@@ -70,6 +73,8 @@ function message(overrides: Record<string, unknown> = {}) {
 describe("KI-Assistent (ID-31)", () => {
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
+    // Die Claude-Tests laufen ohne OpenRouter-Schlüssel (OpenRouter hätte sonst Vorrang)
+    vi.stubEnv("OPENROUTER_API_KEY", "");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -269,6 +274,100 @@ describe("KI-Assistent (ID-31)", () => {
 
       prismaMock.assistantUsage.findUnique.mockResolvedValueOnce({ requests: ASSISTANT_DAILY_LIMIT + 3 });
       expect(await getRemainingRequests("user_1")).toBe(0);
+    });
+  });
+  describe("Anbieter OpenRouter (Gemini 3.8 Flash)", () => {
+    const fetchMock = vi.fn();
+    const history: ChatTurn[] = [{ role: "user", content: "Was soll ich als Nächstes lesen?" }];
+
+    beforeEach(() => {
+      vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
+      vi.stubEnv("OPENROUTER_MODEL", "");
+      vi.stubGlobal("fetch", fetchMock);
+      fetchMock.mockReset();
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const reply = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+    it("hat Vorrang vor der Claude API, wenn beide Schlüssel gesetzt sind", () => {
+      expect(getAssistantProvider()).toBe("openrouter");
+      vi.stubEnv("OPENROUTER_API_KEY", "");
+      expect(getAssistantProvider()).toBe("anthropic");
+      vi.stubEnv("ANTHROPIC_API_KEY", "");
+      expect(getAssistantProvider()).toBeNull();
+      expect(isAssistantAvailable()).toBe(false);
+    });
+
+    it("baut die Anfrage mit Systemprompt, Bibliothek in der ersten Nachricht und Standardmodell", () => {
+      const body = buildOpenRouterRequest(history, LIBRARY);
+      expect(body.model).toBe(OPENROUTER_DEFAULT_MODEL);
+      expect(OPENROUTER_DEFAULT_MODEL).toBe("google/gemini-3.8-flash");
+      expect(body.messages[0].role).toBe("system");
+      expect(body.messages[1].role).toBe("user");
+      expect(body.messages[1].content).toContain("<bibliothek>");
+      expect(body.messages[1].content).toContain("Was soll ich als Nächstes lesen?");
+    });
+
+    it("lässt das Modell über OPENROUTER_MODEL überschreiben", () => {
+      vi.stubEnv("OPENROUTER_MODEL", "google/gemini-3.7-flash");
+      expect(buildOpenRouterRequest(history, LIBRARY).model).toBe("google/gemini-3.7-flash");
+    });
+
+    it("sendet den Schlüssel als Bearer-Token und liefert die Antwort", async () => {
+      fetchMock.mockResolvedValueOnce(
+        reply({ choices: [{ finish_reason: "stop", message: { content: " „Der Schatten des Windes“ von Carlos Ruiz Zafón " } }] }),
+      );
+      const result = await generateAnswer(history, LIBRARY);
+      expect(result).toEqual({ ok: true, answer: "„Der Schatten des Windes“ von Carlos Ruiz Zafón" });
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
+      expect(init.headers.Authorization).toBe("Bearer sk-or-test");
+      expect(JSON.parse(init.body).model).toBe("google/gemini-3.8-flash");
+    });
+
+    it("markiert abgeschnittene Antworten und behandelt Inhaltsfilter als Ablehnung", async () => {
+      fetchMock.mockResolvedValueOnce(reply({ choices: [{ finish_reason: "length", message: { content: "Lang" } }] }));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: true, answer: "Lang …" });
+
+      fetchMock.mockResolvedValueOnce(reply({ choices: [{ finish_reason: "content_filter", message: { content: "" } }] }));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.refusal, refused: true });
+    });
+
+    it("übersetzt HTTP-Fehler in freundliche Meldungen ohne Details", async () => {
+      fetchMock.mockResolvedValueOnce(reply({ error: { code: 401, message: "No auth" } }, 401));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.auth });
+
+      fetchMock.mockResolvedValueOnce(reply({ error: { code: 402, message: "Insufficient credits" } }, 402));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.busy });
+
+      fetchMock.mockResolvedValueOnce(reply({ error: { code: 429, message: "Rate limited" } }, 429));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.busy });
+    });
+
+    it("erkennt Fehler, die OpenRouter mit HTTP 200 meldet, und leere Antworten", async () => {
+      fetchMock.mockResolvedValueOnce(reply({ error: { code: 502, message: "Provider down" } }));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.busy });
+
+      fetchMock.mockResolvedValueOnce(reply({ choices: [{ finish_reason: "stop", message: { content: "  " } }] }));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.empty });
+    });
+
+    it("meldet Verbindungsfehler und Zeitüberschreitungen", async () => {
+      fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+      expect(await generateAnswer(history, LIBRARY)).toEqual({ ok: false, error: ASSISTANT_ERRORS.connection });
+    });
+
+    it("ruft die API ohne Nutzernachricht gar nicht erst auf", async () => {
+      expect(await generateAnswer([{ role: "assistant", content: "Hallo" }], LIBRARY)).toEqual({
+        ok: false,
+        error: ASSISTANT_ERRORS.empty,
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 });

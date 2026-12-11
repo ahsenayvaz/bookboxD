@@ -52,7 +52,7 @@ export default async function AssistantPage() {
 
       <p className="mt-4 text-xs text-tan">
         Für Antworten werden deine Frage sowie Titel, Autoren, Lesestatus und Bewertungen aus deiner Bibliothek an
-        Anthropic (USA) übermittelt. Unterhaltungen speichern wir nicht. Mehr dazu in der{" "}
+        einen KI-Anbieter in den USA (OpenRouter/Google) übermittelt. Unterhaltungen speichern wir nicht. Mehr dazu in der{" "}
         <Link href="/datenschutz#ki-assistent" className="underline underline-offset-2 hover:text-sand">
           Datenschutzerklärung
         </Link>

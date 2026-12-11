@@ -41,6 +41,8 @@ describe("Datenschutz- und KVKK-Seiten (UC-03, NFA-02)", () => {
 
     const heading = screen.getByRole("heading", { level: 2, name: /KI-Assistent/ });
     expect(heading).toHaveAttribute("id", "ki-assistent");
+    expect(screen.getByText(/OpenRouter, Inc\./)).toBeInTheDocument();
+    expect(screen.getByText(/Google LLC/)).toBeInTheDocument();
     expect(screen.getByText(/Anthropic PBC/)).toBeInTheDocument();
     expect(screen.getByText(/Art\. 49 Abs\. 1 lit\. a DSGVO/)).toBeInTheDocument();
     expect(screen.getByText(/Art\. 6 Abs\. 1 lit\. a DSGVO/)).toBeInTheDocument();
@@ -53,7 +55,7 @@ describe("Datenschutz- und KVKK-Seiten (UC-03, NFA-02)", () => {
     render(<KvkkPage />);
 
     expect(screen.getByRole("heading", { level: 2, name: /Yapay Zekâ Asistanı/ })).toBeInTheDocument();
-    expect(screen.getByText(/Anthropic PBC/)).toBeInTheDocument();
+    expect(screen.getByText(/OpenRouter, Inc\./)).toBeInTheDocument();
     expect(screen.getByText(/KVKK md\. 9 kapsamında açık/)).toBeInTheDocument();
     expect(screen.getByText(/sohbetlerinizi saklamaz/)).toBeInTheDocument();
     expect(screen.getByText(/şifreniz, kullanıcı adınız ve profil bilgileriniz aktarılmaz/)).toBeInTheDocument();
