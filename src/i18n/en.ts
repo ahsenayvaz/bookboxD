@@ -555,6 +555,29 @@ export const en: Dictionary = {
     privacyAfter: ".",
     creating: "Creating account…",
     register: "Sign up",
+
+    forgotPassword: "Forgot your password?",
+    resetSuccess: "Your password has been changed. Log in with your new password now.",
+    forgotTitle: "Forgot password",
+    forgotKicker: "No worries …",
+    forgotHeading: "We’ll send you a new key.",
+    forgotText:
+      "Enter the email address of your account. We’ll send you a link you can use to choose a new password.",
+    sendLink: "Send link",
+    sending: "Sending…",
+    backToLogin: "Back to login",
+    resetTitle: "New password",
+    resetKicker: "Almost there!",
+    resetHeading: "Choose a new password.",
+    newPassword: "New password",
+    confirmPassword: "Repeat new password",
+    savePassword: "Save password",
+    savingPassword: "Saving…",
+    resetInvalidKicker: "Oops …",
+    resetInvalidHeading: "This link no longer works.",
+    resetInvalidText:
+      "The link has expired, has already been used or is incomplete. Just request a new one – it only takes a moment.",
+    requestNewLink: "Request a new link",
   },
 
   legal: {
@@ -576,6 +599,7 @@ export const en: Dictionary = {
     identifierRequired: "Please enter your email address or username.",
     passwordRequired: "Please enter your password.",
     invalidCredentials: "The login details are invalid.",
+    passwordMismatch: "The passwords do not match.",
   },
 
   actions: {
@@ -620,5 +644,21 @@ export const en: Dictionary = {
     voteCounted: (title: string) => `Thank you! Your vote for “${title}” has been counted.`,
     voteNone: "You have not voted this month yet.",
     voteWithdrawn: "Your vote has been withdrawn.",
+
+    resetLinkSent: "If an account with this email exists, we’ve sent you a link.",
+    resetLinkInvalid: "This link is invalid or has expired. Please request a new one.",
+  },
+
+  mail: {
+    passwordReset: {
+      subject: "Reset your BookBoxD password",
+      greeting: (username: string) => `Hi ${username},`,
+      intro: "you’d like to choose a new password for your BookBoxD account. Just click this link:",
+      button: "Choose a new password",
+      expiry: (minutes: number) => `The link is valid for ${minutes} minutes and only works once.`,
+      ignore: "If you didn’t request this, you can simply ignore this email – your password stays the same.",
+      signOff: "Happy reading,",
+      team: "your BookBoxD team",
+    },
   },
 };

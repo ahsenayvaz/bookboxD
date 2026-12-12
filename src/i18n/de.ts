@@ -557,6 +557,30 @@ export const de = {
     privacyAfter: " gelesen.",
     creating: "Konto wird erstellt…",
     register: "Registrieren",
+
+    // Passwort vergessen / zurücksetzen
+    forgotPassword: "Passwort vergessen?",
+    resetSuccess: "Dein Passwort wurde geändert. Melde dich jetzt mit dem neuen Passwort an.",
+    forgotTitle: "Passwort vergessen",
+    forgotKicker: "Kein Problem …",
+    forgotHeading: "Wir schicken dir einen neuen Schlüssel.",
+    forgotText:
+      "Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegen kannst.",
+    sendLink: "Link senden",
+    sending: "Wird gesendet…",
+    backToLogin: "Zurück zur Anmeldung",
+    resetTitle: "Neues Passwort",
+    resetKicker: "Fast geschafft!",
+    resetHeading: "Leg ein neues Passwort fest.",
+    newPassword: "Neues Passwort",
+    confirmPassword: "Neues Passwort wiederholen",
+    savePassword: "Passwort speichern",
+    savingPassword: "Wird gespeichert…",
+    resetInvalidKicker: "Hoppla …",
+    resetInvalidHeading: "Dieser Link funktioniert nicht mehr.",
+    resetInvalidText:
+      "Der Link ist abgelaufen, wurde bereits verwendet oder ist unvollständig. Fordere einfach einen neuen an – das dauert nur einen Moment.",
+    requestNewLink: "Neuen Link anfordern",
   },
 
   legal: {
@@ -577,6 +601,7 @@ export const de = {
     identifierRequired: "Bitte gib deine E-Mail-Adresse oder deinen Benutzernamen ein.",
     passwordRequired: "Bitte gib dein Passwort ein.",
     invalidCredentials: "Die Anmeldedaten sind ungültig.",
+    passwordMismatch: "Die Passwörter stimmen nicht überein.",
   },
 
   actions: {
@@ -621,6 +646,25 @@ export const de = {
     voteCounted: (title: string) => `Danke! Deine Stimme für „${title}“ ist gezählt.`,
     voteNone: "Du hast in diesem Monat noch nicht abgestimmt.",
     voteWithdrawn: "Deine Stimme wurde zurückgezogen.",
+
+    resetLinkSent: "Falls ein Konto mit dieser E-Mail existiert, haben wir dir einen Link geschickt.",
+    resetLinkInvalid: "Dieser Link ist ungültig oder abgelaufen. Fordere bitte einen neuen an.",
+  },
+
+  // E-Mails, die der Server verschickt
+  mail: {
+    passwordReset: {
+      subject: "Neues Passwort für BookBoxD",
+      greeting: (username: string) => `Hallo ${username},`,
+      intro: "du möchtest ein neues Passwort für dein BookBoxD-Konto festlegen. Klicke dazu auf diesen Link:",
+      button: "Neues Passwort festlegen",
+      expiry: (minutes: number) =>
+        `Der Link ist ${minutes} Minuten gültig und funktioniert nur ein einziges Mal.`,
+      ignore:
+        "Falls du das nicht angefordert hast, kannst du diese E-Mail einfach ignorieren – dein Passwort bleibt unverändert.",
+      signOff: "Gemütliche Lesestunden wünscht dir",
+      team: "dein BookBoxD-Team",
+    },
   },
 };
 
