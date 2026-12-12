@@ -1,13 +1,13 @@
 // Leseecke: eine Teyze liest im Schaukelstuhl, daneben Lampe, Tee und eine schlafende Katze.
 // Die Animationen (Schaukeln, Dampf, Umblättern, Atmen …) stehen in globals.css unter .nook
-export function ReadingNook({ className = "" }: { className?: string }) {
+export function ReadingNook({ className = "", label }: { className?: string; label: string }) {
   return (
     <svg
       viewBox="0 0 420 360"
       // overflow-visible: der Lichtschein der Lampe darf über den Rand hinaus strahlen
       className={`nook overflow-visible ${className}`}
       role="img"
-      aria-label="Eine ältere Frau liest gemütlich im Schaukelstuhl, neben ihr eine Tasse Tee und eine schlafende Katze"
+      aria-label={label}
     >
       <defs>
         <radialGradient id="nk-glow" cx="0.5" cy="0.5" r="0.5">
@@ -32,10 +32,10 @@ export function ReadingNook({ className = "" }: { className?: string }) {
       {/* Licht der Leselampe */}
       <circle className="lamp-glow" cx="95" cy="150" r="165" fill="url(#nk-glow)" />
 
-      {/* Fenster mit Nachthimmel */}
+      {/* Fenster mit Nachthimmel (im hellen Farbschema Morgenhimmel, siehe globals.css) */}
       <rect x="292" y="46" width="92" height="112" rx="46" fill="#5a3820" />
-      <rect x="299" y="53" width="78" height="98" rx="39" fill="#2a2233" />
-      <path d="M352 78a13 13 0 1 0 9 22 11 11 0 0 1-9-22z" fill="#f6d79a" />
+      <rect className="sky" x="299" y="53" width="78" height="98" rx="39" fill="#2a2233" />
+      <path className="moon" d="M352 78a13 13 0 1 0 9 22 11 11 0 0 1-9-22z" fill="#f6d79a" />
       {[
         [318, 84, 1.6, "0s"],
         [332, 70, 1.2, "1.2s"],

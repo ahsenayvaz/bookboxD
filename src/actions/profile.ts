@@ -6,12 +6,11 @@ import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
+import { getActionI18n } from "@/i18n/action";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { deleteSession } from "@/lib/session";
-import { bioSchema, type FormState, usernameSchema } from "@/lib/validation";
-
-const profileSchema = z.object({ username: usernameSchema, bio: bioSchema });
+import { type FormState, makeBioSchema, makeUsernameSchema } from "@/lib/validation";
 
 export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
@@ -19,7 +18,10 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     username: String(formData.get("username") ?? ""),
     bio: String(formData.get("bio") ?? ""),
   };
-  const parsed = profileSchema.safeParse(values);
+  const { t } = await getActionI18n();
+  const parsed = z
+    .object({ username: makeUsernameSchema(t.validation), bio: makeBioSchema(t.validation) })
+    .safeParse(values);
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
@@ -31,13 +33,13 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-      return { fieldErrors: { username: ["Dieser Benutzername ist bereits vergeben."] }, values };
+      return { fieldErrors: { username: [t.validation.usernameTaken] }, values };
     }
     throw e;
   }
 
   refresh();
-  return { success: "Profil gespeichert.", values: parsed.data };
+  return { success: t.actions.profileSaved, values: parsed.data };
 }
 
 // FA-02: nur JPG/PNG, Dateigröße begrenzt
@@ -45,9 +47,10 @@ const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 export async function uploadAvatar(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
+  const { t } = await getActionI18n();
   const file = formData.get("avatar");
-  if (!(file instanceof File) || file.size === 0) return { error: "Bitte wähle ein Bild aus." };
-  if (file.size > MAX_AVATAR_BYTES) return { error: "Das Bild darf höchstens 2 MB groß sein." };
+  if (!(file instanceof File) || file.size === 0) return { error: t.actions.chooseImage };
+  if (file.size > MAX_AVATAR_BYTES) return { error: t.actions.imageTooLarge };
 
   let data: Uint8Array<ArrayBuffer>;
   try {
@@ -55,7 +58,7 @@ export async function uploadAvatar(_prev: FormState, formData: FormData): Promis
     // Format am Dateiinhalt prüfen, nicht nur an Endung/MIME-Typ
     const { format } = await sharp(input).metadata();
     if (format !== "jpeg" && format !== "png") {
-      return { error: "Nur JPG- oder PNG-Dateien sind erlaubt." };
+      return { error: t.actions.imageType };
     }
     // Einheitlich 400×400 JPEG – Metadaten wie GPS-Daten werden dabei entfernt
     const output = await sharp(input)
@@ -66,7 +69,7 @@ export async function uploadAvatar(_prev: FormState, formData: FormData): Promis
       .toBuffer();
     data = new Uint8Array(output);
   } catch {
-    return { error: "Die Datei konnte nicht als Bild gelesen werden." };
+    return { error: t.actions.imageUnreadable };
   }
 
   await prisma.$transaction([
@@ -82,7 +85,7 @@ export async function uploadAvatar(_prev: FormState, formData: FormData): Promis
   ]);
 
   refresh();
-  return { success: "Profilbild gespeichert." };
+  return { success: t.actions.avatarSaved };
 }
 
 export async function deleteAvatar() {
@@ -101,7 +104,7 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
     select: { passwordHash: true },
   });
   if (!(await bcrypt.compare(String(formData.get("password") ?? ""), passwordHash))) {
-    return { error: "Das Passwort ist falsch." };
+    return { error: (await getActionI18n()).t.actions.wrongPassword };
   }
 
   // Alle zugehörigen Daten werden per ON DELETE CASCADE mitgelöscht

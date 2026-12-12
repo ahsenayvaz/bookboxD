@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import type { TeaserFacts } from "./teaser";
 
 // Externer Buchdienst: Open Library (https://openlibrary.org/developers/api) – kostenlos, ohne API-Key
 const BASE = "https://openlibrary.org";
@@ -142,6 +143,140 @@ export async function getTrendingBooks(): Promise<BookSummary[]> {
     return data.works.filter((w) => w.cover_i).slice(0, 12).map(toSummary);
   } catch {
     // Fehlschlag nur kurz cachen, damit die Regale bald wieder gefüllt werden
+    cacheLife("seconds");
+    return [];
+  }
+}
+
+// ───────────── Blind Date (ID-28): Rohdaten für den Teaser ─────────────
+
+/** Kürzer als die allgemeine Grenze: Teaser sind Beiwerk und sollen das Blind Date nie lange aufhalten */
+export const TEASER_TIMEOUT_MS = 4000;
+
+type TeaserWorkJson = {
+  title?: string;
+  type?: { key: string };
+  description?: string | { value: string };
+  first_sentence?: string | { value: string };
+  subjects?: string[];
+  subject_places?: string[];
+  subject_people?: string[];
+  subject_times?: string[];
+};
+
+type TeaserSearchDoc = {
+  title?: string;
+  author_name?: string[];
+  first_sentence?: string[];
+  editions?: { docs?: { title?: string }[] };
+};
+
+const textValue = (v: string | { value: string } | undefined) => (typeof v === "string" ? v : v?.value) ?? null;
+const strings = (v: unknown, max: number) =>
+  Array.isArray(v) ? v.filter((s): s is string => typeof s === "string" && s.length > 0).slice(0, max) : [];
+
+/**
+ * Beschreibung, erste Sätze, Themen, Orte, Figuren und Zeiten eines Werks – Grundlage für lib/teaser.ts.
+ * Zwei Anfragen parallel (Werk + Suche, letztere liefert erste Sätze aller Ausgaben und Autorennamen),
+ * jede mit eigenem Timeout. Fällt eine aus, reicht die andere; Erfolg wird tagelang gecacht, Teil- oder
+ * Totalausfälle nur kurz.
+ */
+export async function getTeaserFacts(olid: string): Promise<TeaserFacts | null> {
+  "use cache";
+
+  if (!OLID_PATTERN.test(olid)) {
+    cacheLife("days");
+    return null;
+  }
+
+  const params = new URLSearchParams({
+    q: `key:/works/${olid}`,
+    fields: "title,author_name,first_sentence,editions,editions.title",
+    lang: "en",
+    limit: "1",
+  });
+  const [workResult, searchResult] = await Promise.allSettled([
+    olFetch(`/works/${olid}.json`, TEASER_TIMEOUT_MS).then(async (res) => {
+      if (!res.ok) throw new Error(`Open Library work failed: ${res.status}`);
+      return (await res.json()) as TeaserWorkJson;
+    }),
+    olFetch(`/search.json?${params}`, TEASER_TIMEOUT_MS).then(async (res) => {
+      if (!res.ok) throw new Error(`Open Library search failed: ${res.status}`);
+      return ((await res.json()) as { docs?: TeaserSearchDoc[] }).docs?.[0];
+    }),
+  ]);
+
+  const work = workResult.status === "fulfilled" && workResult.value.type?.key !== "/type/redirect" ? workResult.value : null;
+  const doc = searchResult.status === "fulfilled" ? searchResult.value : undefined;
+  if (!work && !doc) {
+    cacheLife("seconds");
+    return null;
+  }
+  // Nur eine Hälfte da → bald noch einmal versuchen
+  if (work && searchResult.status === "fulfilled") cacheLife("days");
+  else cacheLife("minutes");
+
+  const workSentence = textValue(work?.first_sentence);
+  return {
+    titles: [...new Set([work?.title, doc?.title, doc?.editions?.docs?.[0]?.title].filter((t): t is string => Boolean(t)))],
+    authors: strings(doc?.author_name, 5),
+    description: textValue(work?.description),
+    firstSentences: [...(workSentence ? [workSentence] : []), ...strings(doc?.first_sentence, 12)],
+    subjects: strings(work?.subjects, 60),
+    places: strings(work?.subject_places, 10),
+    people: strings(work?.subject_people, 10),
+    times: strings(work?.subject_times, 5),
+  };
+}
+
+// ───────────── Entdecken (ID-24, ID-28): Bücher zu einem Thema ─────────────
+
+type SubjectWork = {
+  key: string;
+  title: string;
+  authors?: { name: string }[];
+  cover_id?: number | null;
+  first_publish_year?: number | null;
+};
+
+/** Open-Library-Themen werden als Kleinbuchstaben mit Unterstrichen adressiert („Science fiction“ → „science_fiction“) */
+export function subjectSlug(subject: string) {
+  return subject
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}]+/gu, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+export async function getSubjectBooks(subject: string, limit = 24): Promise<BookSummary[]> {
+  "use cache";
+
+  const slug = subjectSlug(subject);
+  if (!slug) {
+    cacheLife("days");
+    return [];
+  }
+
+  try {
+    // Der Themen-Endpunkt ist ähnlich langsam wie „Trending“, daher mehr Zeit
+    const params = new URLSearchParams({ limit: String(Math.min(Math.max(limit, 1), 50)) });
+    const res = await olFetch(`/subjects/${encodeURIComponent(slug)}.json?${params}`, 10_000);
+    if (!res.ok) throw new Error(`Open Library subject failed: ${res.status}`);
+    const data: { works?: SubjectWork[] } = await res.json();
+    cacheLife("hours");
+    return (data.works ?? [])
+      .filter((w) => w.cover_id && OLID_PATTERN.test(w.key.replace("/works/", "")))
+      .map((w) =>
+        toSummary({
+          key: w.key,
+          title: w.title,
+          author_name: w.authors?.map((a) => a.name),
+          cover_i: w.cover_id ?? undefined,
+          first_publish_year: w.first_publish_year ?? undefined,
+        }),
+      );
+  } catch {
+    // Fehlschlag nur kurz cachen (wie bei getTrendingBooks)
     cacheLife("seconds");
     return [];
   }

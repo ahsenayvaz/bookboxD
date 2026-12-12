@@ -1,17 +1,20 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 import { LogoMark } from "./Logo";
 
-export function Footer() {
+export async function Footer() {
+  const { t } = await getI18n();
+
   return (
     <footer className="mt-24 border-t border-line/50 bg-walnut/60">
       <div className="mx-auto grid w-full max-w-[1040px] gap-8 px-4 py-10 sm:grid-cols-[1fr_auto] sm:items-end">
         <div>
           <div className="flex items-center gap-3">
             <LogoMark className="h-6 bg-sand" />
-            <p className="font-hand text-2xl text-sand">Mit Liebe und heißem Kakao gemacht.</p>
+            <p className="font-hand text-2xl text-sand">{t.footer.tagline}</p>
           </div>
           <p className="mt-4 max-w-md text-xs leading-relaxed text-dusk">
-            © 2026 BookBoxD · INF303 Software Engineering Projekt · Türkisch-Deutsche Universität. Buchdaten von{" "}
+            {t.footer.copyright}{" "}
             <a href="https://openlibrary.org" className="text-tan hover:text-cream" target="_blank" rel="noreferrer">
               Open Library
             </a>
@@ -22,13 +25,13 @@ export function Footer() {
         <div className="space-y-3 sm:text-right">
           <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-tan sm:justify-end">
             <Link href="/search" className="hover:text-cream">
-              Bücher
+              {t.footer.books}
             </Link>
             <Link href="/datenschutz" className="hover:text-cream">
-              Datenschutz
+              {t.footer.privacy}
             </Link>
             <Link href="/kvkk" className="hover:text-cream">
-              KVKK
+              {t.footer.kvkk}
             </Link>
             <a href="https://github.com/ahsenayvaz/bookboxD" className="hover:text-cream" target="_blank" rel="noreferrer">
               GitHub
@@ -36,7 +39,7 @@ export function Footer() {
           </nav>
           <p className="flex items-center gap-1.5 text-xs text-dusk sm:justify-end">
             <LockIcon />
-            Verschlüsselte Passwörter · Kein Tracking · DSGVO &amp; KVKK
+            {t.footer.trust}
           </p>
         </div>
       </div>

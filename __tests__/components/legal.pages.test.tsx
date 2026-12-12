@@ -2,8 +2,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import PrivacyPage from "@/app/datenschutz/page";
-import KvkkPage from "@/app/kvkk/page";
+import PrivacyPage from "@/app/[lang]/datenschutz/page";
+import KvkkPage from "@/app/[lang]/kvkk/page";
 
 afterEach(() => cleanup());
 
@@ -34,5 +34,30 @@ describe("Datenschutz- und KVKK-Seiten (UC-03, NFA-02)", () => {
 
     const deLink = screen.getByRole("link", { name: "Datenschutzerklärung" });
     expect(deLink).toHaveAttribute("href", "/datenschutz");
+  });
+
+  it("beschreibt den KI-Assistenten in der Datenschutzerklärung (ID-31)", () => {
+    render(<PrivacyPage />);
+
+    const heading = screen.getByRole("heading", { level: 2, name: /KI-Assistent/ });
+    expect(heading).toHaveAttribute("id", "ki-assistent");
+    expect(screen.getByText(/OpenRouter, Inc\./)).toBeInTheDocument();
+    expect(screen.getByText(/Google LLC/)).toBeInTheDocument();
+    expect(screen.getByText(/Anthropic PBC/)).toBeInTheDocument();
+    expect(screen.getByText(/Art\. 49 Abs\. 1 lit\. a DSGVO/)).toBeInTheDocument();
+    expect(screen.getByText(/Art\. 6 Abs\. 1 lit\. a DSGVO/)).toBeInTheDocument();
+    expect(screen.getByText(/speichert deine Unterhaltungen nicht/)).toBeInTheDocument();
+    expect(screen.getByText(/Passwort, Benutzername und Profildaten werden nicht übermittelt/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "KI-Assistent" })).toHaveAttribute("href", "/assistent");
+  });
+
+  it("beschreibt den KI-Assistenten im KVKK-Aydınlatma Metni (ID-31)", () => {
+    render(<KvkkPage />);
+
+    expect(screen.getByRole("heading", { level: 2, name: /Yapay Zekâ Asistanı/ })).toBeInTheDocument();
+    expect(screen.getByText(/OpenRouter, Inc\./)).toBeInTheDocument();
+    expect(screen.getByText(/KVKK md\. 9 kapsamında açık/)).toBeInTheDocument();
+    expect(screen.getByText(/sohbetlerinizi saklamaz/)).toBeInTheDocument();
+    expect(screen.getByText(/şifreniz, kullanıcı adınız ve profil bilgileriniz aktarılmaz/)).toBeInTheDocument();
   });
 });

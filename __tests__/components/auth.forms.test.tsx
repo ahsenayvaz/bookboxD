@@ -8,8 +8,8 @@ vi.mock("@/actions/auth", () => ({
   register: vi.fn(),
 }));
 
-import { LoginForm } from "@/app/(auth)/login/LoginForm";
-import { RegisterForm } from "@/app/(auth)/register/RegisterForm";
+import { LoginForm } from "@/app/[lang]/(auth)/login/LoginForm";
+import { RegisterForm } from "@/app/[lang]/(auth)/register/RegisterForm";
 
 afterEach(() => cleanup());
 

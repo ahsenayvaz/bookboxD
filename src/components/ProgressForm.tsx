@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { updateProgress } from "@/actions/library";
+import { formatNumber } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import { FieldError, FormAlert } from "./FormMessages";
 import { ProgressBar } from "./ProgressBar";
 import { SubmitButton } from "./SubmitButton";
@@ -12,29 +14,29 @@ type Props = { olid: string; currentPage: number; pageCount: number | null };
 export function ProgressForm({ olid, currentPage, pageCount }: Props) {
   const [state, formAction] = useActionState(updateProgress.bind(null, olid), undefined);
   const errors = state?.fieldErrors;
+  const { t, locale } = useI18n();
 
   return (
     <form action={formAction} className="space-y-3">
       {pageCount ? (
         <div>
-          <ProgressBar value={currentPage} max={pageCount} label="Lesefortschritt" />
+          <ProgressBar value={currentPage} max={pageCount} label={t.common.readingProgress} />
           <p className="mt-1.5 flex justify-between text-xs text-ink-soft tabular-nums">
-            <span>
-              Seite {currentPage.toLocaleString("de-DE")} von {pageCount.toLocaleString("de-DE")}
-            </span>
+            <span>{t.progress.pageOf(currentPage, pageCount)}</span>
             <span className="font-semibold text-ink">{Math.round((currentPage / pageCount) * 100)} %</span>
           </p>
         </div>
       ) : (
         <p className="text-xs text-ink-soft">
-          Aktuell auf Seite <span className="font-semibold text-ink">{currentPage.toLocaleString("de-DE")}</span>
+          {t.progress.currentlyOn}{" "}
+          <span className="font-semibold text-ink">{formatNumber(currentPage, locale)}</span>
         </p>
       )}
 
       <div className="flex items-end gap-2">
         <div className="flex-1">
           <label htmlFor="progress-page" className="field-label">
-            Aktuelle Seite
+            {t.progress.currentPage}
           </label>
           <input
             // neuer Wert vom Server → Feld zurücksetzen
@@ -53,7 +55,7 @@ export function ProgressForm({ olid, currentPage, pageCount }: Props) {
           />
         </div>
         <SubmitButton pendingText="…" className="btn-primary shrink-0 px-4 py-2">
-          Speichern
+          {t.common.save}
         </SubmitButton>
       </div>
       <FieldError id="progress-page-error" errors={errors?.page} />
