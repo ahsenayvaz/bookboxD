@@ -478,6 +478,18 @@ export const de = {
     placeholder: "Frag nach Büchern, Autorinnen oder Empfehlungen …",
     sending: "Wird gesendet …",
     ask: "Fragen",
+    // Schwebendes Fenster unten rechts und gemeinsame Chat-Oberfläche
+    widget: {
+      open: "KI-Assistent öffnen",
+      close: "Assistent schließen",
+      openPage: "Als ganze Seite öffnen",
+      newMessages: "Neue Nachrichten",
+      unread: "Neue Antwort",
+      greeting: "Hallo! Frag mich nach Büchern, Autorinnen oder deiner nächsten Lektüre.",
+      inputHint: "Enter sendet, Umschalt+Enter fügt eine neue Zeile ein.",
+      charCount: (count: number, max: number) => `${num(count)} von ${num(max)} Zeichen`,
+      pagePrompt: "Dein Verlauf bleibt erhalten – auch im schwebenden Fenster unten rechts auf jeder Seite.",
+    },
     // Meldungen der Server Action und der Claude-Anbindung
     loginRequired: "Bitte melde dich an, um den Assistenten zu nutzen.",
     emptyQuestion: "Bitte gib eine Frage ein.",
