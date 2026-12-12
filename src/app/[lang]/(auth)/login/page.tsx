@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { FormAlert } from "@/components/FormMessages";
 import { getI18n } from "@/i18n/server";
 import { LoginForm } from "./LoginForm";
 
@@ -8,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.auth.loginTitle };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/[lang]/login">) {
   const { t } = await getI18n();
 
   return (
@@ -17,6 +19,10 @@ export default async function LoginPage() {
       <h1 className="mt-1 mb-7 font-serif text-3xl font-semibold text-ink [font-variation-settings:'SOFT'_100]">
         {t.auth.loginHeading}
       </h1>
+      {/* Hinweis nach „Passwort zurücksetzen“ – liest die URL, daher außerhalb der statischen Hülle */}
+      <Suspense fallback={null}>
+        <ResetNotice searchParams={searchParams} />
+      </Suspense>
       <LoginForm />
       <p className="mt-7 text-sm text-ink-soft">
         {t.auth.noAccount}{" "}
@@ -24,6 +30,16 @@ export default async function LoginPage() {
           {t.auth.takeSeat}
         </Link>
       </p>
+    </div>
+  );
+}
+
+async function ResetNotice({ searchParams }: Pick<PageProps<"/[lang]/login">, "searchParams">) {
+  const [{ reset }, { t }] = await Promise.all([searchParams, getI18n()]);
+  if (reset !== "1") return null;
+  return (
+    <div className="mb-5">
+      <FormAlert success={t.auth.resetSuccess} />
     </div>
   );
 }

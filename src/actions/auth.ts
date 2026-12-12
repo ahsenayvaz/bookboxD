@@ -7,11 +7,10 @@ import { Prisma } from "@/generated/prisma/client";
 import type { Dictionary } from "@/i18n";
 import { getActionI18n } from "@/i18n/action";
 import { prisma } from "@/lib/db";
+import { hashPassword } from "@/lib/password";
 import { createSession, deleteSession } from "@/lib/session";
 import { type FormState, makePasswordSchema, makeUsernameSchema } from "@/lib/validation";
 
-// NFA-01: Passwörter werden ausschließlich als bcrypt-Hash gespeichert
-const BCRYPT_ROUNDS = 12;
 // Wird verglichen, wenn der Nutzer nicht existiert – damit dauert jeder Login gleich lang
 const DUMMY_HASH = "$2b$12$cp7Z5/vLcnsA9X3YBrdzQ.1LTv3w9QQXR2JgQCf7KB3XuqlldKqQC";
 
@@ -39,7 +38,7 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   }
 
   const { email, username, password } = parsed.data;
-  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const passwordHash = await hashPassword(password);
 
   let userId: string;
   try {

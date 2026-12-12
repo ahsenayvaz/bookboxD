@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "@/actions/auth";
 import { FieldError, FormAlert } from "@/components/FormMessages";
@@ -47,6 +48,14 @@ export function LoginForm() {
           className="field"
         />
         <FieldError id="password-error" errors={errors?.password} />
+        <p className="mt-1.5 text-right text-sm">
+          <Link
+            href="/passwort-vergessen"
+            className="font-medium text-terracotta-deep underline-offset-2 hover:underline"
+          >
+            {t.auth.forgotPassword}
+          </Link>
+        </p>
       </div>
 
       <SubmitButton pendingText={t.auth.loggingIn} className="btn-primary mt-2 w-full py-3">

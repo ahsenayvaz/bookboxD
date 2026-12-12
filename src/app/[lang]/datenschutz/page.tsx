@@ -93,6 +93,11 @@ export default function PrivacyPage() {
           Abschnitt 7.
         </li>
         <li>
+          <strong>Google (Gmail)</strong>: Wenn du „Passwort vergessen“ nutzt, schicken wir dir den Link zum
+          Zurücksetzen über den E-Mail-Dienst von Google (Gmail-SMTP); dafür wird deine E-Mail-Adresse an Google
+          übermittelt.
+        </li>
+        <li>
           <strong>Schriftarten</strong> werden lokal ausgeliefert; es findet keine Verbindung zu Google Fonts statt.
         </li>
       </ul>
