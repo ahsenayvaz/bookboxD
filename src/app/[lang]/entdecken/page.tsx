@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { BlindDate } from "@/components/BlindDate";
 import { DiscoverTabs } from "@/components/DiscoverTabs";
 import { SwipeDeck } from "@/components/SwipeDeck";
-import type { Dictionary } from "@/i18n";
+import type { Dictionary, Locale } from "@/i18n";
 import { getI18n } from "@/i18n/server";
+import { pairFor } from "@/lib/blind-date";
 import { getCurrentUser } from "@/lib/dal";
-import { getRecommendations, splitPool } from "@/lib/recommendations";
+import { getRecommendations, getTeasers, splitPool } from "@/lib/recommendations";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Statische Hülle: Überschrift und Links. Alles Persönliche (Cookie) und der gewählte Tab (?modus=…, per
 // useSearchParams in DiscoverTabs) stecken in der Suspense-Grenze; die Seite selbst liest keine searchParams.
 export default async function DiscoverPage() {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
 
   return (
     <div className="mx-auto max-w-[1040px] px-4 pt-10">
@@ -37,17 +38,21 @@ export default async function DiscoverPage() {
       </div>
 
       <Suspense fallback={<DiscoverSkeleton />}>
-        <Discover t={t} />
+        <Discover t={t} locale={locale} />
       </Suspense>
     </div>
   );
 }
 
-async function Discover({ t }: { t: Dictionary }) {
+async function Discover({ t, locale }: { t: Dictionary; locale: Locale }) {
   const user = await getCurrentUser();
   const { books, subjects, personalized } = await getRecommendations(user?.id ?? null);
   const { swipe, blindDate } = splitPool(books);
   const loggedIn = Boolean(user);
+  // Teaser nur für das erste Blind-Date-Paar; bewusst nicht abgewartet – das Promise wird an den Client
+  // gestreamt und dort per use() aufgelöst, sodass Wischstapel und Karten nicht auf Open Library warten.
+  // Weitere Runden lädt BlindDate per Server Action nach.
+  const teasers = getTeasers(pairFor(blindDate, 0), locale);
 
   return (
     <>
@@ -74,7 +79,7 @@ async function Discover({ t }: { t: Dictionary }) {
         blindDate={
           <>
             <p className="mx-auto mb-6 max-w-md text-center text-sm text-sand">{t.discover.blindDateIntro}</p>
-            <BlindDate books={blindDate} loggedIn={loggedIn} />
+            <BlindDate books={blindDate} loggedIn={loggedIn} initialTeasers={teasers} />
           </>
         }
       />

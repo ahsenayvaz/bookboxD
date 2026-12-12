@@ -378,6 +378,12 @@ export const en: Dictionary = {
   },
 
   blindDate: {
+    teaserKicker: {
+      opening: "The first sentence",
+      blurb: "What it’s about",
+      themes: "A hint",
+      generic: "A secret",
+    },
     teaserAbout: ({ themes, place, time, fiction }: TeaserParts) => {
       const setting = [place, time].filter(Boolean).join(" ");
       if (themes.length === 0) return `A story set ${setting}.`;
@@ -390,14 +396,12 @@ export const en: Dictionary = {
       "No hint, just a promise: it’s worth taking a look.",
       "This book keeps its secret – until you choose it.",
     ],
-    teaserClassic: "A classic from the 19th century or earlier",
-    teaserYear: (year: number) => `First published in ${year}`,
-    teaserPages: (pages: number) => `About ${pages} pages`,
-    teaserSurprise: "Let yourself be surprised",
+    teaserLoading: "Unwrapping the hint …",
     empty: "There are not enough books for a blind date right now – check back in a moment.",
-    revealed: (n: number, title: string) => `Book ${n} revealed: “${title}”.`,
+    choose: (n: number) => `Choose book ${n}`,
+    revealed: (title: string) => `Your blind date: “${title}”.`,
+    yourDate: "Your blind date",
     newRoundMessage: "New round: two new wrapped books are ready.",
-    reveal: (n: number) => `Unwrap book ${n}`,
     toBook: "To the book",
     toBookTitle: (title: string) => ` “${title}”`,
     loginAndSave: "Log in & save",

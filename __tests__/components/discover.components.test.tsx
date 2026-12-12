@@ -11,6 +11,12 @@ vi.mock("@/actions/library", () => ({
   setReadingStatus: (...args: unknown[]) => setReadingStatusMock(...args),
 }));
 
+const loadTeasersMock = vi.fn();
+
+vi.mock("@/actions/discover", () => ({
+  loadBlindDateTeasers: (...args: unknown[]) => loadTeasersMock(...args),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
   // Wie in Next.js: spiegelt die aktuelle URL (auch nach history.replaceState)
@@ -25,6 +31,7 @@ vi.mock("next/image", () => ({
 import { BlindDate } from "@/components/BlindDate";
 import { DiscoverTabs } from "@/components/DiscoverTabs";
 import { SwipeDeck } from "@/components/SwipeDeck";
+import type { Teaser } from "@/lib/teaser";
 
 function book(n: number, extra: Partial<BookSummary> = {}): BookSummary {
   return {
@@ -45,6 +52,7 @@ afterEach(() => cleanup());
 beforeEach(() => {
   setReadingStatusMock.mockReset().mockResolvedValue(undefined);
   pushMock.mockReset();
+  loadTeasersMock.mockReset().mockResolvedValue({});
 });
 
 function topCardTitle() {
@@ -154,47 +162,92 @@ describe("Wischgeste für Buchempfehlungen (ID-24)", () => {
 });
 
 describe("Blind Date mit einem Buch (ID-28)", () => {
-  const POOL = [book(1), book(2, { publishedYear: 1850 }), book(3), book(4)];
+  const POOL = [book(1), book(2), book(3), book(4)];
 
-  it("deckt verdeckte Bücher nacheinander per Klick auf", async () => {
-    render(<BlindDate books={POOL} loggedIn />);
+  function teaser(text: string, source: Teaser["source"] = "blurb", lang: Teaser["lang"] = "en"): Teaser {
+    return { text, source, lang };
+  }
 
-    // Vor dem Aufdecken sind Titel und Links verborgen, nur Hinweise sind sichtbar
-    expect(screen.queryByRole("heading", { name: "Buch 1" })).not.toBeInTheDocument();
-    expect(screen.getByText("Zum ersten Mal erschienen 1991")).toBeInTheDocument();
-    expect(screen.getByText("Ein Klassiker aus dem 19. Jahrhundert oder früher")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Buch 1 aufdecken/ }));
-
-    expect(screen.getByTestId("blind-date-card-1")).toHaveAttribute("data-revealed", "true");
-    expect(screen.getByTestId("blind-date-card-2")).toHaveAttribute("data-revealed", "false");
-    expect(screen.getByRole("heading", { name: "Buch 1" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Zum Buch.*Buch 1/ })).toHaveAttribute("href", "/book/OL1W");
-    expect(screen.getByRole("status")).toHaveTextContent("Buch 1 aufgedeckt: „Buch 1“.");
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Buch 1" })).toHaveFocus());
-
-    // Die zweite Karte lässt sich danach ebenfalls aufdecken
-    fireEvent.click(screen.getByRole("button", { name: /Buch 2 aufdecken/ }));
-    expect(screen.getByTestId("blind-date-card-2")).toHaveAttribute("data-revealed", "true");
-    expect(screen.getByRole("heading", { name: "Buch 2" })).toBeInTheDocument();
+  const FIRST_ROUND = Promise.resolve({
+    OL1W: teaser("A young man walks out into the heat of a July evening.", "opening"),
+    OL2W: teaser("Eine Geschichte über Liebe und Krieg, die in Wien spielt.", "themes", "de"),
   });
 
-  it("setzt ein aufgedecktes Buch auf „Will lesen“", async () => {
-    render(<BlindDate books={POOL} loggedIn />);
-    fireEvent.click(screen.getByRole("button", { name: /Buch 2 aufdecken/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Will lesen: „Buch 2“" }));
+  async function renderBlindDate(props: Partial<Parameters<typeof BlindDate>[0]> = {}) {
+    const result = render(<BlindDate books={POOL} loggedIn initialTeasers={FIRST_ROUND} {...props} />);
+    await screen.findByText(/A young man walks out/);
+    return result;
+  }
+
+  it("zeigt vor der Wahl nur Hinweise – weder Titel noch Autor:in", async () => {
+    await renderBlindDate();
+
+    expect(screen.queryByRole("heading", { name: "Buch 1" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Autorin 1")).not.toBeInTheDocument();
+    // Zitate in Anführungszeichen, eigene Hinweise ohne; Sprache des Textes ist ausgezeichnet
+    const quote = screen.getByText("„A young man walks out into the heat of a July evening.“");
+    expect(quote).toHaveAttribute("lang", "en");
+    expect(screen.getByText("Der erste Satz")).toBeInTheDocument();
+    expect(screen.getByText("Eine Geschichte über Liebe und Krieg, die in Wien spielt.")).toHaveAttribute("lang", "de");
+
+    const card = screen.getByRole("button", { name: "Buch 1 wählen" });
+    expect(card).toHaveAccessibleDescription(/A young man walks out/);
+    expect(screen.getByRole("button", { name: "Buch 2 wählen" })).toBeInTheDocument();
+  });
+
+  it("zeigt nach der Wahl nur das gewählte Buch mit Hinweis und Aktionen", async () => {
+    await renderBlindDate();
+    fireEvent.click(screen.getByRole("button", { name: "Buch 2 wählen" }));
+
+    const chosen = screen.getByTestId("blind-date-chosen");
+    expect(within(chosen).getByRole("heading", { name: "Buch 2" })).toBeInTheDocument();
+    expect(within(chosen).getByText("Autorin 2")).toBeInTheDocument();
+    expect(within(chosen).getByText("Eine Geschichte über Liebe und Krieg, die in Wien spielt.")).toBeInTheDocument();
+    expect(within(chosen).getByRole("link", { name: /^Zum Buch.*Buch 2/ })).toHaveAttribute("href", "/book/OL2W");
+    expect(within(chosen).getByRole("button", { name: "Will lesen: „Buch 2“" })).toBeInTheDocument();
+    expect(within(chosen).getByRole("button", { name: "Neue Runde" })).toBeInTheDocument();
+
+    // Das andere Buch bleibt verdeckt und verschwindet: keine Karte, kein Titel, nur eine verborgene Animation
+    expect(screen.queryByTestId("blind-date-card-1")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Buch \d wählen/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Buch 1")).not.toBeInTheDocument();
+    expect(screen.queryByText(/A young man walks out/)).not.toBeInTheDocument();
+    const leaving = screen.getByTestId("blind-date-leaving");
+    expect(leaving).toHaveAttribute("aria-hidden", "true");
+    expect(leaving.className).toContain("motion-reduce:hidden");
+    expect(leaving.textContent).toBe("");
+
+    expect(screen.getByRole("status")).toHaveTextContent("Dein Blind Date: „Buch 2“.");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Buch 2" })).toHaveFocus());
+  });
+
+  it("setzt das gewählte Buch auf „Will lesen“", async () => {
+    await renderBlindDate();
+    fireEvent.click(screen.getByRole("button", { name: "Buch 1 wählen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Will lesen: „Buch 1“" }));
 
     expect(screen.getByText("✓ Auf „Will lesen“")).toBeInTheDocument();
-    await waitFor(() => expect(setReadingStatusMock).toHaveBeenCalledWith("OL2W", "WANT_TO_READ"));
+    await waitFor(() => expect(setReadingStatusMock).toHaveBeenCalledWith("OL1W", "WANT_TO_READ"));
   });
 
-  it("behält die aufgedeckten Bücher, wenn die Seite nach dem Merken mit kleinerem Pool neu rendert", () => {
-    const { rerender } = render(<BlindDate books={POOL} loggedIn />);
-    fireEvent.click(screen.getByRole("button", { name: /Buch 1 aufdecken/ }));
+  it("nimmt „Will lesen“ zurück, wenn das Speichern fehlschlägt", async () => {
+    setReadingStatusMock.mockRejectedValueOnce(new Error("offline"));
+    await renderBlindDate();
+    fireEvent.click(screen.getByRole("button", { name: "Buch 1 wählen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Will lesen: „Buch 1“" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("„Buch 1“ konnte nicht gemerkt werden"));
+    expect(screen.getByRole("button", { name: "Will lesen: „Buch 1“" })).toBeInTheDocument();
+  });
+
+  it("behält das gewählte Buch, wenn die Seite nach dem Merken mit kleinerem Pool neu rendert", async () => {
+    const { rerender } = await renderBlindDate();
+    fireEvent.click(screen.getByRole("button", { name: "Buch 1 wählen" }));
 
     // refresh() nach setReadingStatus: Server liefert den Pool ohne das gemerkte Buch
-    rerender(<BlindDate books={POOL.slice(1)} loggedIn />);
+    rerender(<BlindDate books={POOL.slice(1)} loggedIn initialTeasers={Promise.resolve({})} />);
     expect(screen.getByRole("heading", { name: "Buch 1" })).toBeInTheDocument();
+    expect(screen.getByText(/A young man walks out/)).toBeInTheDocument();
 
     cleanup();
     const deck = render(<SwipeDeck books={BOOKS} loggedIn />);
@@ -204,28 +257,55 @@ describe("Blind Date mit einem Buch (ID-28)", () => {
     expect(screen.getByText("Noch 2 Bücher im Stapel")).toBeInTheDocument();
   });
 
-  it("zieht mit „Neue Runde“ zwei neue verdeckte Bücher", async () => {
-    render(<BlindDate books={POOL} loggedIn />);
-    fireEvent.click(screen.getByRole("button", { name: /Buch 1 aufdecken/ }));
+  it("lädt die Hinweise der nächsten Runde vorab per Server Action und zeigt sie nach „Neue Runde“", async () => {
+    loadTeasersMock.mockImplementation(async (books: { olid: string }[]) =>
+      Object.fromEntries(books.map((b) => [b.olid, teaser(`Hinweis zu ${b.olid}`, "themes", "de")])),
+    );
+    await renderBlindDate();
+
+    // Nur das nächste Paar (die erste Runde kam vom Server) – mit Titel und Autor:in zum Maskieren
+    await waitFor(() => expect(loadTeasersMock).toHaveBeenCalledTimes(1));
+    expect(loadTeasersMock).toHaveBeenCalledWith([
+      { olid: "OL3W", title: "Buch 3", authors: ["Autorin 3"] },
+      { olid: "OL4W", title: "Buch 4", authors: ["Autorin 4"] },
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Buch 1 wählen" }));
     fireEvent.click(screen.getByRole("button", { name: "Neue Runde" }));
 
-    expect(screen.getByTestId("blind-date-card-1")).toHaveAttribute("data-revealed", "false");
     expect(screen.getByRole("status")).toHaveTextContent("Neue Runde");
+    expect(screen.getByText("Hinweis zu OL3W")).toBeInTheDocument();
+    expect(screen.getByText("Hinweis zu OL4W")).toBeInTheDocument();
+    expect(screen.queryByTestId("blind-date-chosen")).not.toBeInTheDocument();
+    // Fokus landet auf der ersten neuen Karte statt im Nichts
+    await waitFor(() => expect(screen.getByRole("button", { name: "Buch 1 wählen" })).toHaveFocus());
 
-    fireEvent.click(screen.getByRole("button", { name: /Buch 1 aufdecken/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Buch 2 aufdecken/ }));
-    expect(screen.getByRole("heading", { name: "Buch 3" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Buch 2 wählen" }));
     expect(screen.getByRole("heading", { name: "Buch 4" })).toBeInTheDocument();
 
-    // Nach dem letzten Paar beginnt der Pool von vorn
+    // Nach dem letzten Paar beginnt der Pool von vorn – mit den Hinweisen vom Server, ohne neue Anfrage
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Neue Runde" })));
-    fireEvent.click(screen.getByRole("button", { name: /Buch 1 aufdecken/ }));
-    expect(screen.getByRole("heading", { name: "Buch 1" })).toBeInTheDocument();
+    expect(screen.getByText(/A young man walks out/)).toBeInTheDocument();
+    expect(loadTeasersMock).toHaveBeenCalledTimes(1);
   });
 
-  it("verweist Gäste zum Merken auf die Anmeldung und zeigt Hinweis bei zu kleinem Pool", () => {
-    render(<BlindDate books={POOL} loggedIn={false} />);
-    fireEvent.click(screen.getByRole("button", { name: /Buch 1 aufdecken/ }));
+  it("zeigt einen Platzhalter, solange Hinweise laden, und einen allgemeinen Hinweis bei Fehlern", async () => {
+    let fail: (e: Error) => void = () => {};
+    loadTeasersMock.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    await renderBlindDate();
+
+    // „Neue Runde“ ohne Auswahl ist ebenfalls möglich
+    fireEvent.click(screen.getByRole("button", { name: "Neue Runde" }));
+    expect(screen.getAllByText("Hinweis wird ausgepackt …")).toHaveLength(2);
+
+    await act(async () => fail(new Error("offline")));
+    expect(screen.queryByText("Hinweis wird ausgepackt …")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Ein Geheimnis")).toHaveLength(2);
+  });
+
+  it("verweist Gäste zum Merken auf die Anmeldung und zeigt Hinweis bei zu kleinem Pool", async () => {
+    await renderBlindDate({ loggedIn: false });
+    fireEvent.click(screen.getByRole("button", { name: "Buch 1 wählen" }));
     expect(screen.getByRole("link", { name: "Anmelden & merken" })).toHaveAttribute("href", "/login");
 
     cleanup();

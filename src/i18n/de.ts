@@ -380,6 +380,12 @@ export const de = {
   },
 
   blindDate: {
+    teaserKicker: {
+      opening: "Der erste Satz",
+      blurb: "Worum es geht",
+      themes: "Ein Hinweis",
+      generic: "Ein Geheimnis",
+    } satisfies Record<"opening" | "blurb" | "themes" | "generic", string>,
     teaserAbout: ({ themes, place, time, fiction }: TeaserParts) => {
       const setting = [time, place].filter(Boolean).join(" ");
       if (themes.length === 0) return `Eine Geschichte, die ${setting} spielt.`;
@@ -392,14 +398,12 @@ export const de = {
       "Kein Hinweis, nur ein Versprechen: Es lohnt sich, nachzusehen.",
       "Dieses Buch bewahrt sein Geheimnis – bis du es auswählst.",
     ],
-    teaserClassic: "Ein Klassiker aus dem 19. Jahrhundert oder früher",
-    teaserYear: (year: number) => `Zum ersten Mal erschienen ${year}`,
-    teaserPages: (pages: number) => `Rund ${pages} Seiten`,
-    teaserSurprise: "Lass dich überraschen",
+    teaserLoading: "Hinweis wird ausgepackt …",
     empty: "Für ein Blind Date fehlen gerade die Bücher – schau gleich noch einmal vorbei.",
-    revealed: (n: number, title: string) => `Buch ${n} aufgedeckt: „${title}“.`,
+    choose: (n: number) => `Buch ${n} wählen`,
+    revealed: (title: string) => `Dein Blind Date: „${title}“.`,
+    yourDate: "Dein Blind Date",
     newRoundMessage: "Neue Runde: zwei neue verdeckte Bücher liegen bereit.",
-    reveal: (n: number) => `Buch ${n} aufdecken`,
     toBook: "Zum Buch",
     toBookTitle: (title: string) => ` „${title}“`,
     loginAndSave: "Anmelden & merken",
