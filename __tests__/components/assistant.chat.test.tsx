@@ -26,7 +26,7 @@ describe("AssistantChat (ID-31)", () => {
     render(<AssistantChat owner="u1" initialRemaining={12} dailyLimit={20} maxLength={1000} />);
 
     expect(screen.getByText("Noch 12 von 20 Fragen heute")).toBeInTheDocument();
-    expect(screen.getByText(/von einer KI erzeugt und können falsch/)).toBeInTheDocument();
+    expect(screen.getByText(/KI-Antworten können falsch sein/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Was soll ich als Nächstes lesen?" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: (name) => EXAMPLE_PROMPTS.includes(name) })).toHaveLength(
       EXAMPLE_PROMPTS.length,
@@ -179,11 +179,11 @@ describe("AssistantChat (ID-31)", () => {
     expect(JSON.parse(window.sessionStorage.getItem("bbd_assistant:u1")!).open).toBe(false);
   });
 
-  it("enthält den Datenschutzhinweis mit Link", () => {
+  it("enthält einen dezenten Datenschutz-Link statt eines Infokastens", () => {
     render(<AssistantChat owner="u1" initialRemaining={12} dailyLimit={20} maxLength={1000} />);
 
-    expect(screen.getByText(/an einen KI-Anbieter in den USA/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Datenschutzerklärung" })).toHaveAttribute(
+    expect(screen.queryByText(/an einen KI-Anbieter in den USA/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Datenschutz" })).toHaveAttribute(
       "href",
       "/datenschutz#ki-assistent",
     );

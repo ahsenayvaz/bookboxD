@@ -255,22 +255,6 @@ export function AssistantChat({
           onScroll={handleScroll}
           className="relative h-full space-y-3 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] focus-visible:outline-offset-[-2px]! sm:px-5"
         >
-          <div className="space-y-1.5 rounded-lg border border-honey/40 bg-honey/10 px-3 py-2 text-xs leading-relaxed text-ink-soft">
-            <p>
-              <strong className="text-ink">{t.assistant.noteLabel}</strong> {t.assistant.note}
-            </p>
-            <p>
-              {t.assistant.privacyBefore}{" "}
-              <Link
-                href="/datenschutz#ki-assistent"
-                className="font-medium text-terracotta-deep underline underline-offset-2 hover:decoration-2"
-              >
-                {t.assistant.privacyLink}
-              </Link>
-              {t.assistant.privacyAfter}
-            </p>
-          </div>
-
           {count === 0 && (
             <div className="space-y-3">
               <div className="flex justify-start">
@@ -410,8 +394,18 @@ export function AssistantChat({
           </button>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-3 px-1 text-[11px] text-ink-soft">
-          <p id={hintId} className="max-sm:sr-only">
+          <p id={hintId} className="sr-only">
             {t.assistant.widget.inputHint}
+          </p>
+          {/* dezenter Hinweis statt Infokasten: KI kann irren, Link zur Datenschutzerklärung (Art. 13 DSGVO) */}
+          <p className="truncate">
+            {t.assistant.widget.footerNote}{" "}
+            <Link
+              href="/datenschutz#ki-assistent"
+              className="underline underline-offset-2 hover:text-terracotta-deep"
+            >
+              {t.assistant.widget.footerPrivacy}
+            </Link>
           </p>
           {showCounter && (
             <p
