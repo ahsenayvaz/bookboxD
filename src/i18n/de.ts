@@ -3,6 +3,11 @@
 
 const num = (value: number) => value.toLocaleString("de-DE");
 const books = (n: number) => (n === 1 ? "1 Buch" : `${n} Bücher`);
+const list = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} und ${items[items.length - 1]}`;
+
+/** Bausteine für den Themen-Hinweis im Blind Date (lib/teaser.ts) – Ort und Zeit sind schon fertige Wendungen */
+export type TeaserParts = { themes: string[]; place: string | null; time: string | null; fiction: boolean };
 
 export const de = {
   meta: {
@@ -375,6 +380,18 @@ export const de = {
   },
 
   blindDate: {
+    teaserAbout: ({ themes, place, time, fiction }: TeaserParts) => {
+      const setting = [time, place].filter(Boolean).join(" ");
+      if (themes.length === 0) return `Eine Geschichte, die ${setting} spielt.`;
+      if (setting) return `Eine Geschichte über ${list(themes)}, die ${setting} spielt.`;
+      return fiction ? `Eine Geschichte über ${list(themes)}.` : `Ein Buch über ${list(themes)}.`;
+    },
+    teaserAround: (name: string) => `Eine Geschichte rund um ${name}.`,
+    teaserGeneric: [
+      "Hinter diesem Packpapier wartet eine Geschichte, die du noch nicht kennst.",
+      "Kein Hinweis, nur ein Versprechen: Es lohnt sich, nachzusehen.",
+      "Dieses Buch bewahrt sein Geheimnis – bis du es auswählst.",
+    ],
     teaserClassic: "Ein Klassiker aus dem 19. Jahrhundert oder früher",
     teaserYear: (year: number) => `Zum ersten Mal erschienen ${year}`,
     teaserPages: (pages: number) => `Rund ${pages} Seiten`,

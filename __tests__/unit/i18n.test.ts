@@ -27,9 +27,14 @@ function leaves(value: unknown, path = ""): Entry[] {
   return [{ path, value }];
 }
 
+// Funktionen mit Objekt-Parametern brauchen passende Beispielwerte
+const SAMPLE_ARGS: Record<string, unknown[]> = {
+  "blindDate.teaserAbout": [{ themes: ["Liebe", "Krieg"], place: "in Wien", time: null, fiction: true }],
+};
+
 // Funktionen mit typischen Beispielwerten aufrufen – Zahlen für Mengen, Text für Titel/Namen
-function sample(fn: (...args: never[]) => unknown) {
-  const args = Array.from({ length: fn.length }, (_, i) => (i === 0 ? 2 : "Beispiel"));
+function sample(fn: (...args: never[]) => unknown, path = "") {
+  const args = SAMPLE_ARGS[path] ?? Array.from({ length: fn.length }, (_, i) => (i === 0 ? 2 : "Beispiel"));
   return (fn as (...a: unknown[]) => unknown)(...args);
 }
 
@@ -62,7 +67,7 @@ describe("Wörterbücher (ID-25)", () => {
   ] as const)("liefert in %s nur Texte oder Funktionen, die nicht leere Texte erzeugen", (_locale, entries) => {
     for (const { path, value } of entries) {
       if (typeof value === "function") {
-        const result = sample(value as (...args: never[]) => unknown);
+        const result = sample(value as (...args: never[]) => unknown, path);
         expect(typeof result, path).toBe("string");
         expect((result as string).trim(), path).not.toBe("");
       } else {

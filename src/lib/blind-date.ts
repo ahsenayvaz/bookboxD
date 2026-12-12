@@ -18,3 +18,14 @@ export function parseMode(value: string | null | undefined): DiscoverMode {
   return value === "blind-date" ? "blind-date" : "wischen";
 }
 
+/** Kleiner, stabiler Hash – damit dasselbe Buch immer denselben allgemeinen Hinweis bekommt */
+export function hashString(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/** Einen von mehreren allgemeinen Hinweisen stabil für ein Buch auswählen */
+export function pickVariant<T>(variants: readonly T[], key: string): T {
+  return variants[hashString(key) % variants.length];
+}

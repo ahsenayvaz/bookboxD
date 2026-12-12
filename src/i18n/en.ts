@@ -1,10 +1,12 @@
-import type { Dictionary } from "./de";
+import type { Dictionary, TeaserParts } from "./de";
 
 // ID-25: Englisches Wörterbuch. Der Typ `Dictionary` erzwingt dieselbe Struktur wie das deutsche –
 // fehlende oder zusätzliche Schlüssel brechen `tsc`.
 
 const num = (value: number) => value.toLocaleString("en-US");
 const books = (n: number) => (n === 1 ? "1 book" : `${n} books`);
+const list = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en: Dictionary = {
@@ -376,6 +378,18 @@ export const en: Dictionary = {
   },
 
   blindDate: {
+    teaserAbout: ({ themes, place, time, fiction }: TeaserParts) => {
+      const setting = [place, time].filter(Boolean).join(" ");
+      if (themes.length === 0) return `A story set ${setting}.`;
+      if (setting) return `A story of ${list(themes)}, set ${setting}.`;
+      return fiction ? `A story of ${list(themes)}.` : `A book about ${list(themes)}.`;
+    },
+    teaserAround: (name: string) => `A story revolving around ${name}.`,
+    teaserGeneric: [
+      "Behind this brown paper waits a story you don’t know yet.",
+      "No hint, just a promise: it’s worth taking a look.",
+      "This book keeps its secret – until you choose it.",
+    ],
     teaserClassic: "A classic from the 19th century or earlier",
     teaserYear: (year: number) => `First published in ${year}`,
     teaserPages: (pages: number) => `About ${pages} pages`,
