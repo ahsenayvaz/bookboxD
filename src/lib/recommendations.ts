@@ -1,6 +1,15 @@
 import "server-only";
+import type { Locale } from "@/i18n";
 import { prisma } from "./db";
-import { type BookSummary, getBook, getSubjectBooks, getTrendingBooks, subjectSlug } from "./openlibrary";
+import {
+  type BookSummary,
+  getBook,
+  getSubjectBooks,
+  getTeaserFacts,
+  getTrendingBooks,
+  subjectSlug,
+} from "./openlibrary";
+import { buildTeaser, genericTeaser, type Teaser, type TeaserBook } from "./teaser";
 
 // Entdecken (ID-24 Wischgeste, ID-28 Blind Date): gemeinsamer Empfehlungspool
 
@@ -122,4 +131,27 @@ export function splitPool(books: BookSummary[]) {
   if (books.length < 8) return { swipe: books, blindDate: [...books].reverse() };
   const blindCount = Math.max(4, Math.floor(books.length / 3 / 2) * 2);
   return { swipe: books.slice(0, books.length - blindCount), blindDate: books.slice(books.length - blindCount) };
+}
+
+// ───────────── Blind Date (ID-28): Teaser je Runde ─────────────
+
+/** Teaser werden immer nur für ein Paar (eine Runde) geladen */
+export const TEASER_BATCH = 2;
+
+/**
+ * Teaser für die Bücher einer Blind-Date-Runde. Wirft nie: Fehlt etwas oder läuft eine Anfrage in den
+ * Timeout, bekommt das Buch einen Themen- oder allgemeinen Hinweis.
+ */
+export async function getTeasers(books: TeaserBook[], locale: Locale): Promise<Record<string, Teaser>> {
+  const entries = await Promise.all(
+    books.slice(0, TEASER_BATCH).map(async (book) => {
+      const facts = await getTeaserFacts(book.olid).catch(() => null);
+      try {
+        return [book.olid, buildTeaser(book, facts, locale)] as const;
+      } catch {
+        return [book.olid, genericTeaser(book.olid, locale)] as const;
+      }
+    }),
+  );
+  return Object.fromEntries(entries);
 }

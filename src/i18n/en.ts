@@ -1,10 +1,12 @@
-import type { Dictionary } from "./de";
+import type { Dictionary, TeaserParts } from "./de";
 
 // ID-25: Englisches Wörterbuch. Der Typ `Dictionary` erzwingt dieselbe Struktur wie das deutsche –
 // fehlende oder zusätzliche Schlüssel brechen `tsc`.
 
 const num = (value: number) => value.toLocaleString("en-US");
 const books = (n: number) => (n === 1 ? "1 book" : `${n} books`);
+const list = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const en: Dictionary = {
@@ -341,10 +343,12 @@ export const en: Dictionary = {
     loggedInHint:
       "Once you mark books as “Read” or “Reading”, the recommendations become more personal. Until then: what many people are reading right now.",
     guestHint: "What many people are reading right now – log in to put books straight onto your “Want to read” list.",
-    swipeHeading: "Swipe through",
-    blindDateHeading: "Blind date with a book",
+    modesLabel: "How would you like to discover?",
+    tabSwipe: "Swipe",
+    tabBlindDate: "Blind date",
+    swipeIntro: "One book at a time: right for what tempts you, left for what doesn’t.",
     blindDateIntro:
-      "Two books wrapped in brown paper. Only a small hint gives something away – unwrap whatever makes you curious.",
+      "Two books wrapped in brown paper. Only a single sentence gives something away – pick the one that makes you curious.",
   },
 
   swipe: {
@@ -374,14 +378,30 @@ export const en: Dictionary = {
   },
 
   blindDate: {
-    teaserClassic: "A classic from the 19th century or earlier",
-    teaserYear: (year: number) => `First published in ${year}`,
-    teaserPages: (pages: number) => `About ${pages} pages`,
-    teaserSurprise: "Let yourself be surprised",
+    teaserKicker: {
+      opening: "The first sentence",
+      blurb: "What it’s about",
+      themes: "A hint",
+      generic: "A secret",
+    },
+    teaserAbout: ({ themes, place, time, fiction }: TeaserParts) => {
+      const setting = [place, time].filter(Boolean).join(" ");
+      if (themes.length === 0) return `A story set ${setting}.`;
+      if (setting) return `A story of ${list(themes)}, set ${setting}.`;
+      return fiction ? `A story of ${list(themes)}.` : `A book about ${list(themes)}.`;
+    },
+    teaserAround: (name: string) => `A story revolving around ${name}.`,
+    teaserGeneric: [
+      "Behind this brown paper waits a story you don’t know yet.",
+      "No hint, just a promise: it’s worth taking a look.",
+      "This book keeps its secret – until you choose it.",
+    ],
+    teaserLoading: "Unwrapping the hint …",
     empty: "There are not enough books for a blind date right now – check back in a moment.",
-    revealed: (n: number, title: string) => `Book ${n} revealed: “${title}”.`,
+    choose: (n: number) => `Choose book ${n}`,
+    revealed: (title: string) => `Your blind date: “${title}”.`,
+    yourDate: "Your blind date",
     newRoundMessage: "New round: two new wrapped books are ready.",
-    reveal: (n: number) => `Unwrap book ${n}`,
     toBook: "To the book",
     toBookTitle: (title: string) => ` “${title}”`,
     loginAndSave: "Log in & save",
