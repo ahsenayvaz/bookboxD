@@ -117,8 +117,7 @@ export const de = {
 
   home: {
     kicker: "Schnapp dir eine Decke …",
-    nookLabel:
-      "Eine ältere Frau liest gemütlich im Schaukelstuhl, neben ihr eine Tasse Tee und eine schlafende Katze",
+    heroAlt: "Zwei Reisende lesen im Nachtzug gemeinsam ein Buch. Vor dem Fenster liegt das Gebirge im Mondlicht.",
     title: "Dein gemütlicher Ort für jedes Buch, das du je geliebt hast.",
     lead: "Halte fest, was du gelesen hast, merke dir, was du lesen willst, und teile deine Lieblingsseiten mit Menschen, die genauso gern lesen wie du.",
     topHeading: "Top 10 bei BookBoxD",

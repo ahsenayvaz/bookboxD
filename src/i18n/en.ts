@@ -117,7 +117,7 @@ export const en: Dictionary = {
 
   home: {
     kicker: "Grab a blanket …",
-    nookLabel: "An elderly woman reading cosily in a rocking chair, next to her a cup of tea and a sleeping cat",
+    heroAlt: "Two passengers share a book on a night train, with moonlit mountains outside the window.",
     title: "Your cosy place for every book you have ever loved.",
     lead: "Keep track of what you have read, remember what you want to read, and share your favourite pages with people who love reading as much as you do.",
     topHeading: "Top 10 at BookBoxD",

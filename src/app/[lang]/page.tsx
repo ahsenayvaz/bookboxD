@@ -1,7 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { FloatingMotes, ReadingNook } from "@/components/ReadingNook";
+import { FloatingMotes } from "@/components/ReadingNook";
 import { Shelf } from "@/components/Shelf";
 import { TOP_BOOKS_MIN, getTopBooks } from "@/lib/community";
 import type { Dictionary, Locale } from "@/i18n";
@@ -39,7 +40,14 @@ export default async function HomePage() {
               <HeroCallToAction t={t} />
             </Suspense>
           </div>
-          <ReadingNook label={t.home.nookLabel} className="mx-auto w-full max-w-[440px] motion-safe:animate-fade-in" />
+          <Image
+            src="/night-train.svg"
+            alt={t.home.heroAlt}
+            width={420}
+            height={360}
+            loading="eager"
+            className="mx-auto h-auto w-full max-w-[440px] motion-safe:animate-fade-in"
+          />
         </div>
       </section>
 
