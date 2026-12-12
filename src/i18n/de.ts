@@ -340,10 +340,12 @@ export const de = {
     loggedInHint:
       "Sobald du Bücher als „Gelesen“ oder „Lese ich“ markierst, werden die Empfehlungen persönlicher. Bis dahin: was gerade viele lesen.",
     guestHint: "Was gerade viele lesen – melde dich an, um Bücher direkt auf deine Liste „Will lesen“ zu setzen.",
-    swipeHeading: "Wisch dich durch",
-    blindDateHeading: "Blind Date mit einem Buch",
+    modesLabel: "Wie möchtest du entdecken?",
+    tabSwipe: "Wischen",
+    tabBlindDate: "Blind Date",
+    swipeIntro: "Ein Buch nach dem anderen: nach rechts, was dich reizt, nach links, was nicht.",
     blindDateIntro:
-      "Zwei Bücher, eingeschlagen in Packpapier. Nur ein kleiner Hinweis verrät etwas – deck auf, was dich neugierig macht.",
+      "Zwei Bücher, eingeschlagen in Packpapier. Nur ein Satz verrät etwas – wähl das, das dich neugierig macht.",
   },
 
   swipe: {

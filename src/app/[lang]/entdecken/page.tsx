@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BlindDate } from "@/components/BlindDate";
+import { DiscoverTabs } from "@/components/DiscoverTabs";
 import { SwipeDeck } from "@/components/SwipeDeck";
 import type { Dictionary } from "@/i18n";
 import { getI18n } from "@/i18n/server";
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.discover.metaTitle };
 }
 
-// ID-24 (Wischgeste) und ID-28 (Blind Date mit einem Buch)
+// ID-24 (Wischgeste) und ID-28 (Blind Date mit einem Buch) – als Tabs
+// Statische Hülle: Überschrift und Links. Alles Persönliche (Cookie) und der gewählte Tab (?modus=…, per
+// useSearchParams in DiscoverTabs) stecken in der Suspense-Grenze; die Seite selbst liest keine searchParams.
 export default async function DiscoverPage() {
   const { t } = await getI18n();
 
@@ -61,40 +64,30 @@ async function Discover({ t }: { t: Dictionary }) {
         )}
       </p>
 
-      <div className="mt-10 grid gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
-        <section aria-labelledby="swipe-heading" className="motion-safe:animate-fade-up">
-          <h2 id="swipe-heading" className="ornament-heading">
-            {t.discover.swipeHeading}
-          </h2>
-          <SwipeDeck books={swipe} loggedIn={loggedIn} />
-        </section>
-
-        <section
-          aria-labelledby="blind-date-heading"
-          className="motion-safe:animate-fade-up"
-          style={{ animationDelay: "120ms" }}
-        >
-          <h2 id="blind-date-heading" className="ornament-heading">
-            {t.discover.blindDateHeading}
-          </h2>
-          <p className="-mt-2 mb-6 text-sm text-sand">
-            {t.discover.blindDateIntro}
-          </p>
-          <BlindDate books={blindDate} loggedIn={loggedIn} />
-        </section>
-      </div>
+      <DiscoverTabs
+        swipe={
+          <>
+            <p className="mx-auto mb-6 max-w-md text-center text-sm text-sand">{t.discover.swipeIntro}</p>
+            <SwipeDeck books={swipe} loggedIn={loggedIn} />
+          </>
+        }
+        blindDate={
+          <>
+            <p className="mx-auto mb-6 max-w-md text-center text-sm text-sand">{t.discover.blindDateIntro}</p>
+            <BlindDate books={blindDate} loggedIn={loggedIn} />
+          </>
+        }
+      />
     </>
   );
 }
 
 function DiscoverSkeleton() {
   return (
-    <div className="mt-10 grid gap-14 lg:grid-cols-2 lg:gap-10" aria-hidden>
-      <div className="mx-auto h-[420px] w-full max-w-[300px] animate-pulse rounded-xl bg-bark/70" />
-      <div className="grid grid-cols-2 gap-4 sm:gap-8">
-        <div className="h-[340px] animate-pulse rounded-xl bg-bark/70" />
-        <div className="h-[340px] animate-pulse rounded-xl bg-bark/70" />
-      </div>
+    <div className="mt-8" aria-hidden>
+      <div className="mx-auto h-11 w-64 animate-pulse rounded-full bg-bark/70" />
+      <div className="mx-auto mt-8 h-4 w-72 max-w-full animate-pulse rounded bg-bark/50" />
+      <div className="mx-auto mt-6 h-[420px] w-full max-w-[300px] animate-pulse rounded-xl bg-bark/70" />
     </div>
   );
 }

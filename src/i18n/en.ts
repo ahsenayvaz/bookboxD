@@ -341,10 +341,12 @@ export const en: Dictionary = {
     loggedInHint:
       "Once you mark books as “Read” or “Reading”, the recommendations become more personal. Until then: what many people are reading right now.",
     guestHint: "What many people are reading right now – log in to put books straight onto your “Want to read” list.",
-    swipeHeading: "Swipe through",
-    blindDateHeading: "Blind date with a book",
+    modesLabel: "How would you like to discover?",
+    tabSwipe: "Swipe",
+    tabBlindDate: "Blind date",
+    swipeIntro: "One book at a time: right for what tempts you, left for what doesn’t.",
     blindDateIntro:
-      "Two books wrapped in brown paper. Only a small hint gives something away – unwrap whatever makes you curious.",
+      "Two books wrapped in brown paper. Only a single sentence gives something away – pick the one that makes you curious.",
   },
 
   swipe: {
