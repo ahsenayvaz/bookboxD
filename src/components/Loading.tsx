@@ -1,5 +1,7 @@
 // Sichtbare Ladeanzeige (NFA-05): ein Buch, dessen Seiten umgeblättert werden
-export function Loading({ label = "Seiten werden umgeblättert …" }: { label?: string }) {
+import { de } from "@/i18n/de";
+
+export function Loading({ label = de.loading.default }: { label?: string }) {
   return (
     <div role="status" className="flex flex-col items-center justify-center gap-4 py-20">
       <div className="loader-book" aria-hidden>

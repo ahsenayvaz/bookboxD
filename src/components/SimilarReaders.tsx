@@ -1,16 +1,23 @@
 import Link from "next/link";
+import { DEFAULT_LOCALE, dictionaries, type Locale } from "@/i18n";
 import type { SimilarReader } from "@/lib/social";
 import { Avatar } from "./Avatar";
 import { FollowButton } from "./FollowButton";
 
 // ID-30: Leser mit ähnlichem Geschmack – gemeinsam gelesene Bücher und ein paar gemeinsame Titel
-export function SimilarReaders({ readers, layout = "list" }: { readers: SimilarReader[]; layout?: "list" | "grid" }) {
+export function SimilarReaders({
+  readers,
+  layout = "list",
+  locale = DEFAULT_LOCALE,
+}: {
+  readers: SimilarReader[];
+  layout?: "list" | "grid";
+  locale?: Locale;
+}) {
+  const t = dictionaries[locale];
   if (readers.length === 0) {
     return (
-      <p className="paper p-5 text-sm leading-relaxed text-ink-soft">
-        Noch keine Vorschläge. Markiere Bücher als „Gelesen“ – dann zeigen wir dir Leser, die dieselben Bücher
-        mögen.
-      </p>
+      <p className="paper p-5 text-sm leading-relaxed text-ink-soft">{t.similar.empty}</p>
     );
   }
 
@@ -33,14 +40,14 @@ export function SimilarReaders({ readers, layout = "list" }: { readers: SimilarR
               </Link>
               <p className="text-xs text-ink-soft">
                 <span className="font-semibold text-terracotta-deep tabular-nums">{reader.sharedCount}</span>{" "}
-                {reader.sharedCount === 1 ? "gemeinsames Buch" : "gemeinsame Bücher"}
+                {t.similar.shared(reader.sharedCount)}
               </p>
             </div>
           </div>
 
           {reader.sharedBooks.length > 0 && (
             <p className="text-xs leading-relaxed text-ink-soft">
-              <span className="sr-only">Gemeinsam gelesen: </span>
+              <span className="sr-only">{t.similar.sharedSr}</span>
               {reader.sharedBooks.map((book, j) => (
                 <span key={book.olid}>
                   {j > 0 && " · "}
@@ -50,7 +57,7 @@ export function SimilarReaders({ readers, layout = "list" }: { readers: SimilarR
                 </span>
               ))}
               {reader.sharedCount > reader.sharedBooks.length && (
-                <> und {reader.sharedCount - reader.sharedBooks.length} weitere</>
+                <>{t.similar.more(reader.sharedCount - reader.sharedBooks.length)}</>
               )}
             </p>
           )}

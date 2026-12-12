@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from "react";
 import { setReadingStatus } from "@/actions/library";
+import type { Dictionary, Locale } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import type { BookSummary } from "@/lib/openlibrary";
 import { BookCover } from "./BookCover";
 
@@ -23,13 +25,10 @@ function canAnimate() {
   );
 }
 
-function plural(n: number) {
-  return n === 1 ? "1 Buch" : `${n} Bücher`;
-}
-
 // ID-24: Buchempfehlungen per Wischgeste – rechts „Will lesen“, links überspringen
 export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn: boolean }) {
   const router = useRouter();
+  const { t, locale } = useI18n();
   const hintId = useId();
   // Nur der erste Stand zählt: „Will lesen“ lädt die Seite neu (refresh), der Stapel soll dabei nicht springen
   const [queue, setQueue] = useState(books);
@@ -78,20 +77,20 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
 
     if (dir === "left") {
       setSkipped((s) => [...s, book]);
-      announce(`„${book.title}“ übersprungen.`, "skipped");
+      announce(t.swipe.skipped(book.title), "skipped");
       return;
     }
 
     // Optimistisch: Karte ist sofort weg, das Speichern läuft im Hintergrund
     setAdded((a) => [...a, book]);
-    announce(`„${book.title}“ steht jetzt auf deiner Liste „Will lesen“.`, "added");
+    announce(t.swipe.added(book.title), "added");
     startTransition(async () => {
       try {
         await setReadingStatus(book.olid, "WANT_TO_READ");
       } catch {
         setAdded((a) => a.filter((b) => b.olid !== book.olid));
         setQueue((q) => [book, ...q.filter((b) => b.olid !== book.olid)]);
-        announce(`„${book.title}“ konnte nicht gemerkt werden – bitte versuch es noch einmal.`, "error");
+        announce(t.swipe.failed(book.title), "error");
       }
     });
   }
@@ -149,8 +148,8 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
       <div
         ref={deckRef}
         role="group"
-        aria-roledescription="Kartenstapel"
-        aria-label="Buchempfehlungen"
+        aria-roledescription={t.swipe.roleDescription}
+        aria-label={t.swipe.label}
         aria-describedby={hintId}
         tabIndex={top ? 0 : -1}
         onKeyDown={onKeyDown}
@@ -169,7 +168,7 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
                 }`}
                 style={{ zIndex: 2 - i }}
               >
-                <DeckCard book={book} />
+                <DeckCard book={book} t={t} locale={locale} />
               </div>
             ))}
 
@@ -192,44 +191,44 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
               }`}
               style={{ transform: dx ? `translateX(${dx}px) rotate(${dx / 18}deg)` : undefined }}
             >
-              <DeckCard book={top} interactive />
+              <DeckCard book={top} t={t} locale={locale} interactive />
               <span
                 aria-hidden
                 className="pointer-events-none absolute top-6 left-5 -rotate-12 rounded-md border-[3px] border-moss bg-parchment/80 px-2 py-0.5 font-serif text-lg font-bold tracking-wide text-[#56652a] uppercase"
                 style={{ opacity: dx > 0 ? progress : 0 }}
               >
-                Will lesen
+                {t.swipe.stampWant}
               </span>
               <span
                 aria-hidden
                 className="pointer-events-none absolute top-6 right-5 rotate-12 rounded-md border-[3px] border-terracotta bg-parchment/80 px-2 py-0.5 font-serif text-lg font-bold tracking-wide text-terracotta-deep uppercase"
                 style={{ opacity: dx < 0 ? progress : 0 }}
               >
-                Weiter
+                {t.swipe.stampSkip}
               </span>
             </div>
           </>
         ) : (
           <div ref={endRef} tabIndex={-1} className="paper flex flex-col items-center gap-3 p-6 text-center [grid-area:1/1]">
             <p className="font-serif text-lg font-semibold text-ink">
-              {initialCount === 0 ? "Gerade keine Empfehlungen" : "Stapel durchgeblättert!"}
+              {initialCount === 0 ? t.swipe.noRecommendations : t.swipe.done}
             </p>
             <p className="text-sm text-ink-soft">
               {initialCount === 0
-                ? "Open Library antwortet gerade nicht – schau gleich noch einmal vorbei."
+                ? t.swipe.unavailable
                 : added.length > 0
-                  ? `${plural(added.length)} gemerkt.`
-                  : "Diesmal war nichts für dich dabei."}
+                  ? t.swipe.saved(added.length)
+                  : t.swipe.nothing}
             </p>
             <div className="mt-1 flex flex-wrap justify-center gap-2">
               {skipped.length > 0 && (
                 <button type="button" onClick={restartWithSkipped} className="btn-ghost-ink">
-                  Übersprungene noch einmal ansehen ({skipped.length})
+                  {t.swipe.reviewSkipped(skipped.length)}
                 </button>
               )}
               {added.length > 0 && (
                 <Link href="/library?status=WANT_TO_READ" className="btn-primary">
-                  Zu „Will lesen“
+                  {t.swipe.toWantToRead}
                 </Link>
               )}
             </div>
@@ -238,7 +237,7 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
 
         {/* Weggewischte Karte fliegt aus dem Bild */}
         {flying.map((f) => (
-          <FlyingCard key={f.key} card={f} onDone={() => setFlying((all) => all.filter((x) => x.key !== f.key))} />
+          <FlyingCard key={f.key} card={f} t={t} locale={locale} onDone={() => setFlying((all) => all.filter((x) => x.key !== f.key))} />
         ))}
       </div>
 
@@ -248,19 +247,19 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M15 5l-7 7 7 7" />
             </svg>
-            Überspringen
+            {t.swipe.skip}
           </button>
           {loggedIn ? (
             <button type="button" onClick={() => decide("right")} className="btn-primary">
-              Will lesen
+              {t.swipe.want}
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
                 <path d="M6 3.5h12v17l-6-4.5-6 4.5z" />
               </svg>
             </button>
           ) : (
             <Link href="/login" className="btn-primary">
-              Will lesen
-              <span className="sr-only">(Anmeldung erforderlich)</span>
+              {t.swipe.want}
+              <span className="sr-only">{t.swipe.loginRequired}</span>
             </Link>
           )}
         </div>
@@ -268,9 +267,9 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
 
       <p id={hintId} className="max-w-[320px] text-center text-xs text-tan">
         {loggedIn
-          ? "Nach rechts wischen oder → drücken: „Will lesen“. Nach links wischen oder ← drücken: überspringen."
-          : "Nach links wischen oder ← drücken: überspringen. Zum Merken bitte anmelden."}
-        {top && <span className="block text-dusk">Noch {plural(queue.length)} im Stapel</span>}
+          ? t.swipe.hintLoggedIn
+          : t.swipe.hintGuest}
+        {top && <span className="block text-dusk">{t.swipe.remaining(queue.length)}</span>}
       </p>
 
       <div role="status" className="min-h-9">
@@ -293,28 +292,31 @@ export function SwipeDeck({ books, loggedIn }: { books: BookSummary[]; loggedIn:
   );
 }
 
-function DeckCard({ book, interactive = false }: { book: BookSummary; interactive?: boolean }) {
+type I18nProps = { t: Dictionary; locale: Locale };
+
+function DeckCard({ book, t, locale, interactive = false }: { book: BookSummary; interactive?: boolean } & I18nProps) {
   return (
     <article className="paper flex flex-col items-center gap-3 p-5 [&_img]:pointer-events-none">
-      <BookCover coverId={book.coverId} title={book.title} sizes="192px" className="w-40 sm:w-48" />
+      <BookCover coverId={book.coverId} title={book.title} sizes="192px" className="w-40 sm:w-48" locale={locale} />
       <div className="w-full text-center">
         <h3 className="line-clamp-2 font-serif text-lg leading-snug font-semibold text-ink">{book.title}</h3>
         {book.authors.length > 0 && <p className="truncate text-sm text-ink-soft">{book.authors.join(", ")}</p>}
-        {book.publishedYear && <p className="text-xs text-ink-soft/80">Erstmals erschienen {book.publishedYear}</p>}
+        {book.publishedYear && <p className="text-xs text-ink-soft/80">{t.swipe.firstPublished(book.publishedYear)}</p>}
       </div>
       {interactive && (
         <Link
           href={`/book/${book.olid}`}
           className="text-sm font-semibold text-terracotta-deep underline decoration-terracotta/40 underline-offset-2 hover:decoration-terracotta"
         >
-          Details ansehen<span className="sr-only"> zu „{book.title}“</span>
+          {t.swipe.details}
+          <span className="sr-only">{t.swipe.detailsFor(book.title)}</span>
         </Link>
       )}
     </article>
   );
 }
 
-function FlyingCard({ card, onDone }: { card: FlyingCardState; onDone: () => void }) {
+function FlyingCard({ card, onDone, t, locale }: { card: FlyingCardState; onDone: () => void } & I18nProps) {
   const ref = useRef<HTMLDivElement>(null);
   const finish = useEffectEvent(onDone);
 
@@ -335,7 +337,7 @@ function FlyingCard({ card, onDone }: { card: FlyingCardState; onDone: () => voi
 
   return (
     <div ref={ref} aria-hidden inert className="pointer-events-none relative z-20 [grid-area:1/1]">
-      <DeckCard book={card.book} />
+      <DeckCard book={card.book} t={t} locale={locale} />
     </div>
   );
 }

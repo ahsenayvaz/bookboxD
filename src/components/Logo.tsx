@@ -11,9 +11,9 @@ export function LogoMark({ className = "h-7 bg-cream" }: { className?: string })
   );
 }
 
-export function Logo() {
+export function Logo({ label = "BookBoxD – Startseite" }: { label?: string }) {
   return (
-    <Link href="/" className="group flex items-center" aria-label="BookBoxD – Startseite">
+    <Link href="/" className="group flex items-center" aria-label={label}>
       <LogoMark className="h-7 bg-cream transition-colors duration-300 group-hover:bg-ember" />
     </Link>
   );

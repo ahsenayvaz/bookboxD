@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { setReadingStatus } from "@/actions/library";
+import type { Dictionary } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import type { BookSummary } from "@/lib/openlibrary";
 import { BookCover } from "./BookCover";
 
@@ -14,11 +16,11 @@ function pairFor(books: BookSummary[], round: number) {
 }
 
 // Kleiner Hinweis auf dem Packpapier – ohne den Titel zu verraten
-function teaser(book: BookSummary) {
-  if (book.publishedYear && book.publishedYear < 1900) return "Ein Klassiker aus dem 19. Jahrhundert oder früher";
-  if (book.publishedYear) return `Zum ersten Mal erschienen ${book.publishedYear}`;
-  if (book.pageCount) return `Rund ${book.pageCount} Seiten`;
-  return "Lass dich überraschen";
+function teaser(book: BookSummary, t: Dictionary) {
+  if (book.publishedYear && book.publishedYear < 1900) return t.blindDate.teaserClassic;
+  if (book.publishedYear) return t.blindDate.teaserYear(book.publishedYear);
+  if (book.pageCount) return t.blindDate.teaserPages(book.pageCount);
+  return t.blindDate.teaserSurprise;
 }
 
 // ID-28: „Blind Date mit einem Buch“ – zwei verdeckte Bücher, die man nacheinander aufdeckt
@@ -32,19 +34,18 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
   const [message, setMessage] = useState("");
   const [, startTransition] = useTransition();
   const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
+  const { t, locale } = useI18n();
 
   const pair = pairFor(pool, round);
   if (pair.length === 0) {
     return (
-      <p className="paper p-6 text-center text-ink-soft">
-        Für ein Blind Date fehlen gerade die Bücher – schau gleich noch einmal vorbei.
-      </p>
+      <p className="paper p-6 text-center text-ink-soft">{t.blindDate.empty}</p>
     );
   }
 
   function reveal(i: number) {
     setRevealed((r) => r.map((v, j) => v || j === i));
-    setMessage(`Buch ${i + 1} aufgedeckt: „${pair[i].title}“.`);
+    setMessage(t.blindDate.revealed(i + 1, pair[i].title));
     // Fokus auf den Titel der aufgedeckten Karte, damit Screenreader direkt weiterlesen
     requestAnimationFrame(() => titleRefs.current[i]?.focus());
   }
@@ -52,12 +53,12 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
   function newRound() {
     setRound((r) => r + 1);
     setRevealed([false, false]);
-    setMessage("Neue Runde: zwei neue verdeckte Bücher liegen bereit.");
+    setMessage(t.blindDate.newRoundMessage);
   }
 
   function wantToRead(book: BookSummary) {
     setAdded((s) => new Set(s).add(book.olid));
-    setMessage(`„${book.title}“ steht jetzt auf deiner Liste „Will lesen“.`);
+    setMessage(t.swipe.added(book.title));
     startTransition(async () => {
       try {
         await setReadingStatus(book.olid, "WANT_TO_READ");
@@ -67,7 +68,7 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
           next.delete(book.olid);
           return next;
         });
-        setMessage(`„${book.title}“ konnte nicht gemerkt werden – bitte versuch es noch einmal.`);
+        setMessage(t.swipe.failed(book.title));
       }
     });
   }
@@ -102,10 +103,10 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
                     <span aria-hidden className="block font-serif text-4xl font-semibold text-terracotta">
                       ?
                     </span>
-                    <span className="block font-hand text-lg leading-tight text-ink">{teaser(book)}</span>
+                    <span className="block font-hand text-lg leading-tight text-ink">{teaser(book, t)}</span>
                   </span>
                   <span className="relative rounded-full bg-cocoa/70 px-3 py-1 text-xs font-semibold text-cream group-hover:bg-cocoa">
-                    Buch {i + 1} aufdecken
+                    {t.blindDate.reveal(i + 1)}
                   </span>
                 </button>
 
@@ -115,7 +116,14 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
                   inert={!isRevealed}
                   className="paper flex flex-col items-center gap-2 p-4 text-center [grid-area:1/1] [backface-visibility:hidden] [transform:rotateY(180deg)]"
                 >
-                  <BookCover coverId={book.coverId} title={book.title} size="M" sizes="128px" className="w-24 sm:w-28" />
+                  <BookCover
+                    coverId={book.coverId}
+                    title={book.title}
+                    size="M"
+                    sizes="128px"
+                    className="w-24 sm:w-28"
+                    locale={locale}
+                  />
                   <h3
                     ref={(el) => {
                       titleRefs.current[i] = el;
@@ -130,20 +138,22 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
                     href={`/book/${book.olid}`}
                     className="text-xs font-semibold text-terracotta-deep underline decoration-terracotta/40 underline-offset-2 hover:decoration-terracotta"
                   >
-                    Zum Buch<span className="sr-only"> „{book.title}“</span>
+                    {t.blindDate.toBook}
+                    <span className="sr-only">{t.blindDate.toBookTitle(book.title)}</span>
                   </Link>
                   <div className="mt-auto">
                     {!loggedIn ? (
                       <Link href="/login" className="btn-ghost-ink px-3 py-1.5 text-xs">
-                        Anmelden &amp; merken
+                        {t.blindDate.loginAndSave}
                       </Link>
                     ) : isAdded ? (
                       <p className="rounded-full bg-moss/15 px-3 py-1.5 text-xs font-semibold text-[#56652a]">
-                        ✓ Auf „Will lesen“
+                        {t.blindDate.onWantToRead}
                       </p>
                     ) : (
                       <button type="button" onClick={() => wantToRead(book)} className="btn-primary px-3 py-1.5 text-xs">
-                        Will lesen<span className="sr-only">: „{book.title}“</span>
+                        {t.swipe.want}
+                        <span className="sr-only">{t.blindDate.wantTitle(book.title)}</span>
                       </button>
                     )}
                   </div>
@@ -158,7 +168,7 @@ export function BlindDate({ books, loggedIn }: { books: BookSummary[]; loggedIn:
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" />
         </svg>
-        Neue Runde
+        {t.blindDate.newRound}
       </button>
 
       <p role="status" className="sr-only">

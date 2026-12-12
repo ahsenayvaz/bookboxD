@@ -2,8 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { setRating } from "@/actions/library";
-
-const LABELS = ["", "Hat mir nicht gefallen", "Ging so", "Ganz gut", "Sehr gut", "Ein Lieblingsbuch!"];
+import { useI18n } from "@/i18n/client";
 
 // ID-14: Sternebewertung 1–5; erneuter Klick auf den aktiven Stern entfernt die Bewertung
 export function StarRating({ olid, rating }: { olid: string; rating: number | null }) {
@@ -11,6 +10,7 @@ export function StarRating({ olid, rating }: { olid: string; rating: number | nu
   const [hover, setHover] = useState<number | null>(null);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const { t } = useI18n();
   const shown = hover ?? current ?? 0;
 
   function rate(value: number) {
@@ -26,7 +26,7 @@ export function StarRating({ olid, rating }: { olid: string; rating: number | nu
     <div>
       <div
         role="radiogroup"
-        aria-label="Deine Bewertung"
+        aria-label={t.rating.group}
         aria-busy={pending}
         className="flex items-center gap-0.5"
         onMouseLeave={() => setHover(null)}
@@ -39,8 +39,8 @@ export function StarRating({ olid, rating }: { olid: string; rating: number | nu
               type="button"
               role="radio"
               aria-checked={current === value}
-              aria-label={`${value} ${value === 1 ? "Stern" : "Sterne"}`}
-              title={LABELS[value]}
+              aria-label={t.rating.stars(value)}
+              title={t.rating.labels[value]}
               onMouseEnter={() => setHover(value)}
               onFocus={() => setHover(value)}
               onBlur={() => setHover(null)}
@@ -65,9 +65,9 @@ export function StarRating({ olid, rating }: { olid: string; rating: number | nu
         {error ? (
           <span className="field-error">{error}</span>
         ) : shown ? (
-          <span className="font-hand text-base text-terracotta-deep">{LABELS[shown]}</span>
+          <span className="font-hand text-base text-terracotta-deep">{t.rating.labels[shown]}</span>
         ) : (
-          "Noch nicht bewertet"
+          t.common.notRated
         )}
       </p>
     </div>

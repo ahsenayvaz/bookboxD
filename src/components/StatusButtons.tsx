@@ -3,10 +3,12 @@
 import { useOptimistic, useTransition } from "react";
 import { setReadingStatus } from "@/actions/library";
 import type { ReadingStatus } from "@/generated/prisma/enums";
+import { useI18n } from "@/i18n/client";
 
 type Option = {
   value: ReadingStatus;
-  label: string;
+  /** Schlüssel im Wörterbuch (status.*) */
+  label: "READ" | "READING_SHORT" | "WANT_TO_READ";
   active: string;
   animation: string;
   icon: React.ReactNode;
@@ -15,7 +17,7 @@ type Option = {
 const OPTIONS: Option[] = [
   {
     value: "READ",
-    label: "Gelesen",
+    label: "READ",
     active: "bg-moss/15 text-[#56652a]",
     // Haken zeichnet sich selbst
     animation: "[stroke-dasharray:24] motion-safe:animate-[draw_0.5s_ease-out_both]",
@@ -23,14 +25,14 @@ const OPTIONS: Option[] = [
   },
   {
     value: "READING",
-    label: "Lese ich",
+    label: "READING_SHORT",
     active: "bg-ember/15 text-[#a85a12]",
     animation: "motion-safe:animate-pop",
     icon: <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5m0-13c2-1.5 5-2 9-1.5v13c-4-.5-7 0-9 1.5m0-13v13" />,
   },
   {
     value: "WANT_TO_READ",
-    label: "Will lesen",
+    label: "WANT_TO_READ",
     active: "bg-terracotta/12 text-terracotta-deep",
     // Lesezeichen fällt ins Buch
     animation: "motion-safe:animate-ribbon",
@@ -41,6 +43,7 @@ const OPTIONS: Option[] = [
 export function StatusButtons({ olid, status }: { olid: string; status: ReadingStatus | null }) {
   const [current, setCurrent] = useOptimistic(status);
   const [pending, startTransition] = useTransition();
+  const { t } = useI18n();
 
   function select(value: ReadingStatus) {
     // Erneuter Klick auf die aktive Liste entfernt das Buch aus der Bibliothek
@@ -79,7 +82,7 @@ export function StatusButtons({ olid, status }: { olid: string; status: ReadingS
             >
               {o.icon}
             </svg>
-            {o.label}
+            {t.status[o.label]}
           </button>
         );
       })}

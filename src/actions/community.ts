@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { ensureBook } from "@/lib/books";
 import { currentMonthKey } from "@/lib/community";
+import { getActionI18n } from "@/i18n/action";
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 import { OLID_PATTERN } from "@/lib/openlibrary";
@@ -15,13 +16,14 @@ export type VoteResult = { error?: string; success?: string };
 export async function voteForBook(olid: string): Promise<VoteResult> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  const { t } = await getActionI18n();
   if (typeof olid !== "string" || !OLID_PATTERN.test(olid)) {
-    return { error: "Dieses Buch konnten wir nicht finden." };
+    return { error: t.actions.bookNotFound };
   }
 
   const month = currentMonthKey();
   const book = await ensureBook(olid);
-  if (!book) return { error: "Dieses Buch konnten wir nicht finden." };
+  if (!book) return { error: t.actions.bookNotFound };
 
   const existing = await prisma.bookVote.findUnique({
     where: { userId_month: { userId: user.id, month } },
@@ -29,7 +31,7 @@ export async function voteForBook(olid: string): Promise<VoteResult> {
   });
   // Erneute Stimme für dasselbe Buch nicht speichern – sonst würde der Zeitpunkt für den Gleichstand verschoben
   if (existing?.bookId === book.id) {
-    return { success: `Deine Stimme für „${book.title}“ ist bereits gezählt.` };
+    return { success: t.actions.voteAlreadyCounted(book.title) };
   }
 
   await prisma.bookVote.upsert({
@@ -40,9 +42,7 @@ export async function voteForBook(olid: string): Promise<VoteResult> {
 
   refresh();
   return {
-    success: existing
-      ? `Deine Stimme ist zu „${book.title}“ umgezogen.`
-      : `Danke! Deine Stimme für „${book.title}“ ist gezählt.`,
+    success: existing ? t.actions.voteMoved(book.title) : t.actions.voteCounted(book.title),
   };
 }
 
@@ -51,9 +51,10 @@ export async function withdrawVote(): Promise<VoteResult> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
+  const { t } = await getActionI18n();
   const { count } = await prisma.bookVote.deleteMany({ where: { userId: user.id, month: currentMonthKey() } });
-  if (count === 0) return { error: "Du hast in diesem Monat noch nicht abgestimmt." };
+  if (count === 0) return { error: t.actions.voteNone };
 
   refresh();
-  return { success: "Deine Stimme wurde zurückgezogen." };
+  return { success: t.actions.voteWithdrawn };
 }

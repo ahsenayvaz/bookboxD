@@ -4,6 +4,7 @@ import { refresh, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ReadingStatus } from "@/generated/prisma/enums";
+import { getActionI18n } from "@/i18n/action";
 import { ensureBook } from "@/lib/books";
 import { TOP_BOOKS_TAG } from "@/lib/community";
 import { getCurrentUser, requireUser } from "@/lib/dal";
@@ -58,6 +59,7 @@ export async function setReadingStatus(olid: string, status: ReadingStatus | nul
 // ID-13 / ID-21: Lesefortschritt speichern; neue Seiten zählen für den Lese-Streak des heutigen Tages
 export async function updateProgress(olid: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
+  const { t } = await getActionI18n();
   const raw = String(formData.get("page") ?? "").trim();
   const values = { page: raw };
 
@@ -65,14 +67,14 @@ export async function updateProgress(olid: string, _prev: FormState, formData: F
     where: { userId: user.id, book: { olid } },
     select: { id: true, bookId: true, status: true, currentPage: true, book: { select: { pageCount: true } } },
   });
-  if (!entry) return { error: "Das Buch ist nicht in deiner Bibliothek.", values };
+  if (!entry) return { error: t.actions.notInLibrary, values };
 
   const max = entry.book.pageCount ?? MAX_PAGES_FALLBACK;
   const parsed = z.coerce
-    .number({ error: "Bitte gib eine Seitenzahl ein." })
-    .int("Bitte gib eine ganze Seitenzahl ein.")
-    .min(0, "Die Seitenzahl darf nicht negativ sein.")
-    .max(max, `Das Buch hat nur ${max.toLocaleString("de-DE")} Seiten.`)
+    .number({ error: t.actions.pageNumber })
+    .int(t.actions.pageInteger)
+    .min(0, t.actions.pageNegative)
+    .max(max, t.actions.pageMax(max))
     .safeParse(raw === "" ? undefined : raw);
   if (!parsed.success) {
     return { fieldErrors: { page: [parsed.error.issues[0].message] }, values };
@@ -120,13 +122,10 @@ export async function updateProgress(olid: string, _prev: FormState, formData: F
   if (status === "READ" && entry.status !== "READ") revalidateTag(TOP_BOOKS_TAG, "max");
   refresh();
   if (finished && entry.status !== "READ") {
-    return { success: "Geschafft! Das Buch steht jetzt im Regal „Gelesen“.", values: { page: String(page) } };
+    return { success: t.actions.bookFinished, values: { page: String(page) } };
   }
   return {
-    success:
-      newPages > 0
-        ? `Gespeichert – ${newPages.toLocaleString("de-DE")} ${newPages === 1 ? "Seite" : "Seiten"} zählen für deinen Streak.`
-        : "Fortschritt gespeichert.",
+    success: newPages > 0 ? t.actions.pagesSaved(newPages) : t.actions.progressSaved,
     values: { page: String(page) },
   };
 }
@@ -135,14 +134,14 @@ export async function updateProgress(olid: string, _prev: FormState, formData: F
 export async function setRating(olid: string, rating: number | null): Promise<{ error?: string }> {
   const user = await requireUser();
   if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
-    return { error: "Bitte vergib zwischen einem und fünf Sternen." };
+    return { error: (await getActionI18n()).t.actions.ratingRange };
   }
 
   const { count } = await prisma.libraryEntry.updateMany({
     where: { userId: user.id, book: { olid }, status: "READ" },
     data: { rating },
   });
-  if (count === 0) return { error: "Nur gelesene Bücher können bewertet werden." };
+  if (count === 0) return { error: (await getActionI18n()).t.actions.ratingReadOnly };
 
   refresh();
   return {};

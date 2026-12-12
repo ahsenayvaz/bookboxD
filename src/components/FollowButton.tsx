@@ -2,12 +2,14 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { followUser, unfollowUser } from "@/actions/social";
+import { useI18n } from "@/i18n/client";
 
 // ID-16: Einem Leser folgen bzw. entfolgen – sofortige Rückmeldung, Server bestätigt per refresh()
 export function FollowButton({ username, following }: { username: string; following: boolean }) {
   const [current, setCurrent] = useOptimistic(following);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
+  const { t } = useI18n();
 
   function toggle() {
     const next = !current;
@@ -26,7 +28,7 @@ export function FollowButton({ username, following }: { username: string; follow
         onClick={toggle}
         disabled={pending}
         aria-busy={pending}
-        aria-label={current ? `${username} entfolgen` : `${username} folgen`}
+        aria-label={current ? t.follow.unfollowUser(username) : t.follow.followUser(username)}
         className={`${current ? "btn-ghost-ink" : "btn-primary"} px-3.5 py-1.5 text-xs`}
       >
         <svg
@@ -43,7 +45,7 @@ export function FollowButton({ username, following }: { username: string; follow
         >
           {current ? <path d="M4 12.5 9.5 18 20 6.5" /> : <path d="M12 5v14M5 12h14" />}
         </svg>
-        {current ? "Entfolgen" : "Folgen"}
+        {current ? t.follow.unfollow : t.follow.follow}
         {pending && (
           <span
             aria-hidden

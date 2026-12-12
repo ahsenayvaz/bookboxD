@@ -1,12 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { getActionI18n } from "@/i18n/action";
 import { requireUser } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 
 export type FollowResult = { error?: string };
-
-const UNKNOWN_USER = "Diesen Leser gibt es nicht (mehr).";
 
 // Benutzernamen werden klein geschrieben gespeichert (siehe usernameSchema)
 async function findUser(username: unknown) {
@@ -21,8 +20,8 @@ async function findUser(username: unknown) {
 export async function followUser(username: string): Promise<FollowResult> {
   const user = await requireUser();
   const target = await findUser(username);
-  if (!target) return { error: UNKNOWN_USER };
-  if (target.id === user.id) return { error: "Du kannst dir nicht selbst folgen." };
+  if (!target) return { error: (await getActionI18n()).t.actions.unknownReader };
+  if (target.id === user.id) return { error: (await getActionI18n()).t.actions.followSelf };
 
   // skipDuplicates: idempotent, auch bei gleichzeitigen Klicks kein Fehler wegen doppelter Verbindung
   await prisma.follow.createMany({
@@ -38,7 +37,7 @@ export async function followUser(username: string): Promise<FollowResult> {
 export async function unfollowUser(username: string): Promise<FollowResult> {
   const user = await requireUser();
   const target = await findUser(username);
-  if (!target) return { error: UNKNOWN_USER };
+  if (!target) return { error: (await getActionI18n()).t.actions.unknownReader };
 
   await prisma.follow.deleteMany({ where: { followerId: user.id, followingId: target.id } });
 

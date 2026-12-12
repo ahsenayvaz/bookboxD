@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "./db";
+import { formatMonthKey, type Locale } from "@/i18n";
 import { todayKey } from "./stats";
 
 // ───────────── ID-23: Top 10 der meistgelesenen Bücher ─────────────
@@ -99,12 +100,9 @@ export function previousMonthKey(month: string) {
   return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, "0")}`;
 }
 
-/** „2026-12“ → „Dezember 2026“ */
-export function formatMonth(month: string) {
-  const [year, m] = parseMonth(month);
-  return new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(year, m - 1, 1)),
-  );
+/** „2026-12“ → „Dezember 2026“ (bzw. „December 2026“ für Englisch) */
+export function formatMonth(month: string, locale: Locale = "de") {
+  return formatMonthKey(month, locale);
 }
 
 /** Letzter Kalendertag des Monats – bis dahin läuft die Abstimmung */
