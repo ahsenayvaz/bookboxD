@@ -27,17 +27,19 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  avatar         Avatar?
-  library        LibraryEntry[]
-  reviews        Review[]
-  readingLogs    ReadingLog[]
-  challenges     ReadingChallenge[]
+  avatar              Avatar?
+  library             LibraryEntry[]
+  reviews             Review[]
+  readingLogs         ReadingLog[]
+  challenges          ReadingChallenge[]
   /// Profile, denen dieser Nutzer folgt (ID-16)
-  following      Follow[]           @relation("Follower")
+  following           Follow[]             @relation("Follower")
   /// Nutzer, die diesem Profil folgen (ID-16)
-  followers      Follow[]           @relation("Following")
-  bookVotes      BookVote[]
-  assistantUsage AssistantUsage[]
+  followers           Follow[]             @relation("Following")
+  bookVotes           BookVote[]
+  assistantUsage      AssistantUsage[]
+  /// Einmal-Links für „Passwort vergessen“
+  passwordResetTokens PasswordResetToken[]
 }
 
 /// Profilbild als Binärdaten (max. 2 MB Upload, serverseitig auf 400×400 JPEG verkleinert)
@@ -176,4 +178,19 @@ model AssistantUsage {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, date])
+}
+
+/// Einmal-Token für „Passwort vergessen“. Gespeichert wird nur der SHA-256-Hash – der Klartext steht
+/// ausschließlich im Link der E-Mail. Gültig 30 Minuten und nur einmal verwendbar.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
