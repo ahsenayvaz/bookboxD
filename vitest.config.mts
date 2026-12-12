@@ -28,6 +28,8 @@ export default defineConfig({
         "src/app/[[]lang]/[(]auth[)]/passwort-zuruecksetzen/ResetPasswordForm.tsx",
         "src/app/[[]lang]/settings/forms.tsx",
         "src/components/AssistantChat.tsx",
+        "src/components/AssistantWidget.tsx",
+        "src/components/FloatingAssistant.tsx",
         "src/components/ChallengeForm.tsx",
         "src/components/FollowButton.tsx",
         "src/components/FormMessages.tsx",

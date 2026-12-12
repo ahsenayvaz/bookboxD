@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 // Schriften werden lokal ausgeliefert (keine Verbindung zu Google Fonts)
 import "@fontsource-variable/caveat";
 import "@fontsource-variable/figtree";
 import "@fontsource-variable/figtree/wght-italic.css";
 import "@fontsource-variable/fraunces/full.css";
 import "@fontsource-variable/fraunces/full-italic.css";
+import { FloatingAssistant } from "@/components/FloatingAssistant";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { I18nProvider } from "@/i18n/client";
@@ -44,6 +46,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
+          {/* Schwebender KI-Assistent: liest das Session-Cookie → erst zur Laufzeit gestreamt. Liegt im Layout,
+              damit Verlauf und offenes Fenster beim Seitenwechsel erhalten bleiben. */}
+          <Suspense fallback={null}>
+            <FloatingAssistant />
+          </Suspense>
         </I18nProvider>
       </body>
     </html>
