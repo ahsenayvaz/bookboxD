@@ -56,7 +56,8 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Komponenten (UC-04, UC-05, U
   });
 
   it("wechselt und entfernt Leselisten über StatusButtons (UC-04)", async () => {
-    render(<StatusButtons olid="OL100W" status="READING" />);
+    const { container, rerender } = render(<StatusButtons olid="OL100W" status="READING" />);
+    const group = container.querySelector("[aria-busy]")!;
 
     const readingBtn = screen.getByRole("button", { name: "Lese ich" });
     const readBtn = screen.getByRole("button", { name: "Gelesen" });
@@ -65,10 +66,16 @@ describe("Bibliothek-, Fortschritts- und Bewertungs-Komponenten (UC-04, UC-05, U
 
     fireEvent.click(readBtn);
     await waitFor(() => expect(setReadingStatusMock).toHaveBeenCalledWith("OL100W", "READ"));
+    // Wie in der Anwendung: Speichern abwarten, danach liefert die neu geladene Seite den neuen Status
+    await waitFor(() => expect(group).toHaveAttribute("aria-busy", "false"));
+    rerender(<StatusButtons olid="OL100W" status="READ" />);
+    expect(readBtn).toHaveAttribute("aria-pressed", "true");
+    expect(readingBtn).toHaveAttribute("aria-pressed", "false");
 
     // Erneuter Klick auf den aktiven Status entfernt das Buch
-    fireEvent.click(readingBtn);
-    await waitFor(() => expect(setReadingStatusMock).toHaveBeenCalledWith("OL100W", null));
+    fireEvent.click(readBtn);
+    await waitFor(() => expect(setReadingStatusMock).toHaveBeenLastCalledWith("OL100W", null));
+    expect(setReadingStatusMock).toHaveBeenCalledTimes(2);
   });
 
   it("vergibt und entfernt Sternebewertungen über StarRating (UC-06)", async () => {
